@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RILCO Builder - My Profile</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #e4e4e7; border-radius: 10px; }
+  </style>
+</head>
+<body class="bg-zinc-50 text-zinc-900 selection:bg-zinc-200">
+  <div class="flex h-screen overflow-hidden">
+
+    <!-- Employee Sidebar -->
+    <aside class="w-64 bg-white border-r border-zinc-200 flex flex-col z-20 shrink-0">
+      <div class="p-6 border-b border-zinc-100">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 bg-zinc-900 rounded-xl flex items-center justify-center shadow-sm">
+            <i class="fas fa-building text-white text-sm"></i>
+          </div>
+          <div>
+            <h1 class="font-bold text-[15px] tracking-tight text-zinc-900 leading-tight">RILCO Builder</h1>
+            <p class="text-[11px] font-medium text-zinc-500 uppercase tracking-widest">Employee Portal</p>
+          </div>
+        </div>
+      </div>
+
+      <nav class="flex-1 px-3 py-6 space-y-1 overflow-y-auto">
+        <a href="office-staffs-DTR.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 font-medium transition-colors">
+          <i class="fas fa-clock w-5 text-center"></i>
+          <span class="text-[13px]">My DTR</span>
+        </a>
+        <a href="office-staffs-leave.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 font-medium transition-colors">
+          <i class="fas fa-calendar-minus w-5 text-center"></i>
+          <span class="text-[13px]">Leave Application</span>
+        </a>
+        <a href="office-staffs-procedures.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-zinc-100 text-zinc-900 font-semibold transition-colors">
+          <i class="fas fa-file-alt w-5 text-center text-zinc-700"></i>
+          <span class="text-[13px]">Company Procedures</span>
+        </a>
+      </nav>
+
+      <div class="p-4 border-t border-zinc-100">
+        <a href="office-staffs-profile.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 font-medium transition-colors mb-1">
+          <i class="fas fa-user-circle w-5 text-center"></i>
+          <span class="text-[13px]">My Profile</span>
+        </a>
+        <a href="C:\Users\HP\RILCO SYS\prototype\admin\login.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-red-600 hover:bg-red-50 font-medium transition-colors">
+          <i class="fas fa-sign-out-alt w-5 text-center"></i>
+          <span class="text-[13px]">Logout</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col min-w-0 overflow-hidden relative">
+      <header class="bg-zinc-50/80 backdrop-blur-md border-b border-zinc-200/60 px-8 py-5 flex justify-between items-center sticky top-0 z-10">
+        <div>
+          <h2 class="text-xl font-bold tracking-tight text-zinc-900">My Profile</h2>
+          <p class="text-[13px] text-zinc-500 mt-0.5">Manage your account details and security</p>
+        </div>
+      </header>
+
+      <div class="flex-1 overflow-y-auto p-8 max-w-5xl mx-auto w-full">
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+
+            <!-- Identity Card -->
+            <div class="lg:col-span-4 h-fit bg-white rounded-[24px] shadow-sm border border-zinc-200 p-8 flex flex-col items-center text-center">
+                <div class="w-24 h-24 bg-zinc-900 text-white rounded-full flex items-center justify-center text-3xl font-bold tracking-widest shadow-lg shadow-zinc-900/10 mb-4 relative">
+                    OS
+                    <div class="absolute bottom-0 right-1 w-6 h-6 bg-emerald-500 border-[3px] border-white rounded-full"></div>
+                </div>
+                <h2 class="text-lg font-bold text-zinc-900">Olivia Staff</h2>
+                <p class="text-[13px] font-medium text-zinc-500 mt-1">Admin Assistant • ID: RLC-3099</p>
+
+                <div class="w-full mt-6 space-y-4">
+                    <div class="flex items-center justify-between text-[13px]">
+                        <span class="text-zinc-500 font-medium">Department</span>
+                        <span class="font-semibold text-zinc-900">Office</span>
+                    </div>
+                    <div class="flex items-center justify-between text-[13px]">
+                        <span class="text-zinc-500 font-medium">Employment</span>
+                        <span class="font-semibold text-zinc-900">Regular</span>
+                    </div>
+                    <div class="flex items-center justify-between text-[13px]">
+                        <span class="text-zinc-500 font-medium">Date Hired</span>
+                        <span class="font-semibold text-zinc-900">Mar 12, 2024</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings Form -->
+            <div class="lg:col-span-8 bg-white rounded-[24px] shadow-sm border border-zinc-200 p-8">
+
+                <h3 class="text-[14px] font-bold text-zinc-900 uppercase tracking-wide mb-6">Contact Information</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-8">
+                    <div>
+                        <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-widest mb-1.5">Email Address</label>
+                        <input title="Email Address" type="email" value="office@rilco.com" readonly class="w-full bg-zinc-50 border border-zinc-200 text-zinc-500 text-[13px] font-medium rounded-xl p-3 outline-none cursor-not-allowed">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-widest mb-1.5">Phone Number</label>
+                        <input title="Phone Number" type="text" value="+63 922 456 7890" class="w-full bg-white border border-zinc-200 text-zinc-900 text-[13px] font-medium rounded-xl p-3 focus:ring-2 focus:ring-zinc-900 outline-none transition-all shadow-sm">
+                    </div>
+                </div>
+
+                <hr class="border-zinc-100 mb-8">
+
+                <h3 class="text-[14px] font-bold text-zinc-900 uppercase tracking-wide mb-6">Change Password</h3>
+                <div class="space-y-5 mb-6">
+                    <div>
+                        <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-widest mb-1.5">Current Password</label>
+                        <input title="Current Password" type="password" placeholder="••••••••" class="w-full max-w-sm bg-white border border-zinc-200 text-zinc-900 text-[13px] rounded-xl p-3 focus:ring-2 focus:ring-zinc-900 outline-none transition-all shadow-sm">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-widest mb-1.5">New Password</label>
+                        <input title="New Password" type="password" placeholder="Enter new password" class="w-full max-w-sm bg-white border border-zinc-200 text-zinc-900 text-[13px] rounded-xl p-3 focus:ring-2 focus:ring-zinc-900 outline-none transition-all shadow-sm">
+                    </div>
+                </div>
+
+                <button onclick="saveProfileBtn(this)" class="bg-zinc-900 text-white font-semibold py-3 px-6 rounded-xl shadow-sm hover:bg-zinc-800 active:scale-95 transition-all duration-200">
+                    Save Changes
+                </button>
+            </div>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+      function saveProfileBtn(btn) {
+          if (btn.classList.contains('processing')) return;
+          const originalText = btn.innerHTML;
+          btn.classList.add('processing');
+          btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+
+          setTimeout(() => {
+              btn.innerHTML = '<i class="fas fa-check"></i> Updated';
+              btn.classList.replace('bg-zinc-900', 'bg-emerald-600');
+
+              setTimeout(() => {
+                  btn.innerHTML = originalText;
+                  btn.classList.replace('bg-emerald-600', 'bg-zinc-900');
+                  btn.classList.remove('processing');
+
+                  // Clear password inputs
+                  const passwords = document.querySelectorAll('input[type="password"]');
+                  passwords.forEach(input => input.value = '');
+              }, 1500);
+          }, 800);
+      }
+  </script>
+</body>
+</html>

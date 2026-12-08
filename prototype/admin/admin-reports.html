@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RILCO Builder - Reports & Exports</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #e4e4e7; border-radius: 10px; }
+  </style>
+</head>
+<body class="bg-zinc-50 text-zinc-900 selection:bg-zinc-200">
+  <div class="flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <aside class="w-64 bg-white border-r border-zinc-200 flex flex-col z-20 shrink-0">
+      <div class="p-6 border-b border-zinc-100">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 bg-zinc-900 rounded-xl flex items-center justify-center shadow-sm">
+            <i class="fas fa-building text-white text-sm"></i>
+          </div>
+          <div>
+            <h1 class="font-bold text-[15px] tracking-tight text-zinc-900 leading-tight">RILCO Builder</h1>
+            <p class="text-[11px] font-medium text-zinc-500 uppercase tracking-widest">Admin Panel</p>
+          </div>
+        </div>
+      </div>
+
+      <nav class="flex-1 px-3 py-6 space-y-1 overflow-y-auto">
+        <a href="admin-dashboard.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 font-medium transition-colors">
+          <i class="fas fa-th-large w-5 text-center"></i><span class="text-[13px]">Dashboard</span>
+        </a>
+        <a href="admin-employees.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 font-medium transition-colors">
+          <i class="fas fa-users w-5 text-center"></i><span class="text-[13px]">Employees</span>
+        </a>
+        <a href="admin-timesheet.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 font-medium transition-colors">
+          <i class="fas fa-clock w-5 text-center"></i><span class="text-[13px]">Timesheet</span>
+        </a>
+        <a href="admin-leave.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 font-medium transition-colors">
+          <i class="fas fa-calendar-minus w-5 text-center"></i><span class="text-[13px]">Leave Requests</span>
+        </a>
+        <a href="admin-projects.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 font-medium transition-colors">
+          <i class="fas fa-briefcase w-5 text-center"></i><span class="text-[13px]">Projects</span>
+        </a>
+        <a href="admin-procedures.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 font-medium transition-colors">
+          <i class="fas fa-file-alt w-5 text-center"></i><span class="text-[13px]">Procedures</span>
+        </a>
+        <a href="admin-reports.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-zinc-100 text-zinc-900 font-semibold transition-colors">
+          <i class="fas fa-chart-bar w-5 text-center text-zinc-700"></i><span class="text-[13px]">Reports</span>
+        </a>
+      </nav>
+      <div class="p-4 border-t border-zinc-100">
+        <a href="login.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-red-600 hover:bg-red-50 font-medium transition-colors">
+          <i class="fas fa-sign-out-alt w-5 text-center"></i><span class="text-[13px]">Logout</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col min-w-0 overflow-hidden relative">
+      <header class="bg-zinc-50/80 backdrop-blur-md border-b border-zinc-200/60 px-8 py-5 flex justify-between items-center sticky top-0 z-10">
+        <div>
+          <h2 class="text-xl font-bold tracking-tight text-zinc-900">Reports & Exports</h2>
+          <p class="text-[13px] text-zinc-500 mt-0.5">Generate CSV data for payroll and attendance analysis</p>
+        </div>
+        <div class="flex items-center gap-5">
+
+          <div class="flex items-center gap-3 pl-5 border-l border-zinc-200">
+            <div class="w-10 h-10 bg-zinc-900 rounded-full flex items-center justify-center text-white font-bold tracking-wider text-sm shadow-sm">
+              AU
+            </div>
+            <div class="hidden md:block">
+              <p class="text-[13px] font-semibold text-zinc-900 leading-tight">Admin User</p>
+              <p class="text-[11px] text-zinc-500 uppercase tracking-widest font-medium mt-0.5">Administrator</p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="flex-1 overflow-y-auto p-8">
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+
+            <!-- Payroll Export Card -->
+            <div class="bg-white rounded-[24px] shadow-sm border border-zinc-200 p-6 flex flex-col">
+                <div class="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center mb-4 border border-emerald-100/50">
+                    <i class="fas fa-file-invoice-dollar text-xl"></i>
+                </div>
+                <h3 class="font-bold text-zinc-900 mb-1">Payroll Hours Export</h3>
+                <p class="text-[12px] text-zinc-500 mb-6 line-clamp-2">Aggregated regular and overtime hours formatted for standard payroll system ingestion.</p>
+
+                <div class="space-y-3 mt-auto">
+                    <div>
+                        <label class="block text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1.5">Date Range</label>
+                        <input title="Select Date Range" type="week" value="2026-W28" class="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-[13px] font-medium rounded-xl p-2.5 focus:ring-2 focus:ring-zinc-900 outline-none transition-all">
+                    </div>
+                    <button class="w-full bg-zinc-900 text-white py-2.5 rounded-xl text-[13px] font-semibold shadow-sm hover:bg-zinc-800 transition-colors flex items-center justify-center gap-2 mt-2">
+                        <i class="fas fa-download opacity-70"></i> Download CSV
+                    </button>
+                </div>
+            </div>
+
+            <!-- Attendance Summary Card -->
+            <div class="bg-white rounded-[24px] shadow-sm border border-zinc-200 p-6 flex flex-col">
+                <div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center mb-4 border border-blue-100/50">
+                    <i class="fas fa-clipboard-list text-xl"></i>
+                </div>
+                <h3 class="font-bold text-zinc-900 mb-1">Daily DTR Log</h3>
+                <p class="text-[12px] text-zinc-500 mb-6 line-clamp-2">Detailed list of raw time punches, locations, and trip remarks for audit purposes.</p>
+
+                <div class="space-y-3 mt-auto">
+                    <div>
+                        <label class="block text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1.5">Select Date</label>
+                        <input title="Select Date" type="date" class="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-[13px] font-medium rounded-xl p-2.5 focus:ring-2 focus:ring-zinc-900 outline-none transition-all">
+                    </div>
+                    <button class="w-full bg-white border border-zinc-200 text-zinc-700 py-2.5 rounded-xl text-[13px] font-semibold shadow-sm hover:bg-zinc-50 transition-colors flex items-center justify-center gap-2 mt-2">
+                        <i class="fas fa-download opacity-70"></i> Download CSV
+                    </button>
+                </div>
+            </div>
+
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

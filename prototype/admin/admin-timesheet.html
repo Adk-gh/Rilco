@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RILCO Builder - All Employees DTR</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .mono { font-family: 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #e4e4e7; border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: #d4d4d8; }
+
+    .chevron { transition: transform .18s ease; }
+    .card.open .chevron { transform: rotate(180deg); }
+    .card .dtr-body { display: none; }
+    .card.open .dtr-body { display: block; }
+
+    .ledger-input {
+      width: 100%;
+      min-width: 52px;
+      background: transparent;
+      border: none;
+      text-align: center;
+      font-size: 12px;
+      padding: 4px 2px;
+      border-radius: 6px;
+    }
+    .ledger-input:focus {
+      outline: 2px solid #18181b;
+      outline-offset: -2px;
+      background: #fafafa;
+    }
+    td.calc-cell { background: #f4f4f5; font-weight: 700; }
+    td.deduction-cell { background: #fef2f2; font-weight: 700; color: #be123c; }
+    td.pending-cell { background: #ec4899; color: #fff; font-weight: 700; }
+
+    @keyframes editCardIn {
+      from { opacity: 0; transform: translateY(-6px) scale(.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .edit-entry-card { animation: editCardIn .22s cubic-bezier(.16,1,.3,1); }
+    .shift-card { transition: box-shadow .15s ease, border-color .15s ease; }
+    .shift-card:focus-within { border-color: #18181b; box-shadow: 0 0 0 3px rgba(24,24,27,0.06); }
+    .shift-card.ot-card:focus-within { border-color: #ea580c; box-shadow: 0 0 0 3px rgba(234,88,12,0.08); }
+    .time-input-plain { color-scheme: light; }
+  </style>
+</head>
+<body class="bg-zinc-50 text-zinc-900 selection:bg-zinc-200">
+  <div class="flex h-screen overflow-hidden">
+
+    <!-- Minimalist Sidebar -->
+    <aside class="w-64 bg-white border-r border-zinc-200 flex flex-col z-20 shrink-0">
+      <div class="p-6 border-b border-zinc-100">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 bg-zinc-900 rounded-xl flex items-center justify-center shadow-sm">
+            <i class="fas fa-building text-white text-sm"></i>
+          </div>
+          <div>
+            <h1 class="font-bold text-[15px] tracking-tight text-zinc-900 leading-tight">RILCO Builder</h1>
+            <p class="text-[11px] font-medium text-zinc-500 uppercase tracking-widest">Admin Panel</p>
+          </div>
+        </div>
+      </div>
+
+      <nav class="flex-1 px-3 py-6 space-y-1 overflow-y-auto">
+        <a href="admin-dashboard.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 font-medium transition-colors">
+          <i class="fas fa-th-large w-5 text-center"></i>
+          <span class="text-[13px]">Dashboard</span>
+        </a>
+        <a href="admin-employees.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 font-medium transition-colors">
+          <i class="fas fa-users w-5 text-center"></i>
+          <span class="text-[13px]">Employees</span>
+        </a>
+        <a href="admin-timesheet.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-zinc-100 text-zinc-900 font-semibold transition-colors">
+          <i class="fas fa-clock w-5 text-center text-zinc-700"></i>
+          <span class="text-[13px]">Timesheet</span>
+        </a>
+        <a href="admin-leave.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 font-medium transition-colors">
+          <i class="fas fa-calendar-minus w-5 text-center"></i>
+          <span class="text-[13px]">Leave Requests</span>
+        </a>
+        <a href="admin-projects.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 font-medium transition-colors">
+          <i class="fas fa-briefcase w-5 text-center"></i>
+          <span class="text-[13px]">Projects</span>
+        </a>
+        <a href="admin-procedures.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 font-medium transition-colors">
+          <i class="fas fa-file-alt w-5 text-center"></i>
+          <span class="text-[13px]">Procedures</span>
+        </a>
+        <a href="admin-reports.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 font-medium transition-colors">
+          <i class="fas fa-chart-bar w-5 text-center"></i>
+          <span class="text-[13px]">Reports</span>
+        </a>
+      </nav>
+
+      <div class="p-4 border-t border-zinc-100">
+        <a href="login.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-red-600 hover:bg-red-50 font-medium transition-colors">
+          <i class="fas fa-sign-out-alt w-5 text-center"></i>
+          <span class="text-[13px]">Logout</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col min-w-0 overflow-hidden relative">
+
+      <!-- Top Header -->
+      <header class="bg-zinc-50/80 backdrop-blur-md border-b border-zinc-200/60 px-8 py-5 flex justify-between items-center sticky top-0 z-10">
+        <div>
+          <h2 class="text-xl font-bold tracking-tight text-zinc-900">Timesheet Management</h2>
+          <p class="text-[13px] text-zinc-500 mt-0.5">All employees' DTR, grouped by project, for the selected period</p>
+        </div>
+        <div class="flex items-center gap-5">
+          <div class="flex items-center gap-3 pl-5 border-l border-zinc-200">
+            <div class="w-10 h-10 bg-zinc-900 rounded-full flex items-center justify-center text-white font-bold tracking-wider text-sm shadow-sm">
+              AU
+            </div>
+            <div class="hidden md:block">
+              <p class="text-[13px] font-semibold text-zinc-900 leading-tight">Admin User</p>
+              <p class="text-[11px] text-zinc-500 uppercase tracking-widest font-medium mt-0.5">Administrator</p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Dashboard Scrollable Content -->
+      <div class="flex-1 overflow-y-auto p-8">
+
+        <!-- Admin Controls -->
+        <div class="bg-white p-6 rounded-[24px] shadow-sm border border-zinc-200 mb-6 flex flex-wrap gap-5 items-end">
+            <div class="flex-1 min-w-[220px] max-w-sm">
+                <label class="block text-[11px] font-bold text-zinc-400 uppercase tracking-widest mb-2">Search Employee</label>
+                <div class="relative">
+                    <i class="fas fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 text-[12px]"></i>
+                    <input id="employeeSearch" type="text" placeholder="Name or project..." class="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-[13px] font-medium rounded-xl p-3 pl-10 focus:ring-2 focus:ring-zinc-900 outline-none transition-all">
+                </div>
+            </div>
+            <div>
+                <label class="block text-[11px] font-bold text-zinc-400 uppercase tracking-widest mb-2">Period Start</label>
+                <input title="Period Start"  id="periodStart" type="date" value="2026-06-23" class="bg-zinc-50 border border-zinc-200 text-zinc-900 text-[13px] font-medium rounded-xl p-3 focus:ring-2 focus:ring-zinc-900 outline-none transition-all">
+            </div>
+            <div>
+                <button id="applyPeriodBtn" class="bg-white border border-zinc-200 text-zinc-700 px-4 py-3 rounded-xl text-[13px] font-semibold shadow-sm hover:bg-zinc-50 transition-colors">Set 7-Day Range</button>
+            </div>
+            <div class="ml-auto flex gap-3">
+                <button id="expandAllBtn" class="bg-white border border-zinc-200 text-zinc-700 px-5 py-3 rounded-xl text-[13px] font-semibold shadow-sm hover:bg-zinc-50 transition-colors flex items-center gap-2">
+                    <i class="fas fa-arrows-up-down opacity-70"></i> Expand All
+                </button>
+                <button id="exportAllBtn" class="bg-white border border-zinc-200 text-zinc-700 px-5 py-3 rounded-xl text-[13px] font-semibold shadow-sm hover:bg-zinc-50 transition-colors flex items-center gap-2">
+                    <i class="fas fa-download opacity-70"></i> Export CSV
+                </button>
+                <button id="approveAllBtn" class="bg-zinc-900 text-white px-6 py-3 rounded-xl text-[13px] font-semibold shadow-sm shadow-zinc-900/10 hover:bg-zinc-800 transition-colors flex items-center gap-2">
+                    <i class="fas fa-check-circle opacity-70"></i> Approve All
+                </button>
+            </div>
+        </div>
+
+        <!-- Company-wide summary strip -->
+        <div class="grid grid-cols-4 gap-5 mb-6" id="summaryStrip"></div>
+
+        <!-- All Employees DTR list -->
+        <div id="employeeList" class="space-y-5"></div>
+
+        <!-- Pagination -->
+        <div class="flex justify-between items-center mt-6 px-1">
+            <p class="text-[13px] font-medium text-zinc-500" id="paginationLabel">Showing employees</p>
+            <div class="flex gap-2">
+                <button class="px-4 py-2 bg-white border border-zinc-200 rounded-xl text-[13px] font-semibold text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900 transition-colors shadow-sm disabled:opacity-50" disabled>Previous</button>
+                <button class="w-10 py-2 bg-zinc-900 text-white rounded-xl text-[13px] font-semibold shadow-sm">1</button>
+                <button class="px-4 py-2 bg-white border border-zinc-200 rounded-xl text-[13px] font-semibold text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900 transition-colors shadow-sm">Next</button>
+            </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ================= Detailed DTR Modal ================= -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden">
+    <div id="detailModalBackdrop" class="absolute inset-0 bg-zinc-900/40 backdrop-blur-[2px]"></div>
+    <div class="relative z-10 flex h-full items-center justify-center p-4 sm:p-8">
+      <div class="bg-white w-full max-w-6xl max-h-full overflow-hidden rounded-[24px] shadow-xl border border-zinc-200 flex flex-col">
+
+        <!-- Modal Header -->
+        <div class="px-8 py-6 border-b border-zinc-200 flex items-start justify-between gap-4 shrink-0">
+          <div class="flex items-center gap-4 min-w-0">
+            <div id="detailModalInitials" class="w-11 h-11 shrink-0 bg-zinc-900 rounded-full flex items-center justify-center text-white font-bold text-[13px] tracking-wide shadow-sm"></div>
+            <div class="min-w-0">
+              <h3 id="detailModalName" class="text-lg font-bold tracking-tight text-zinc-900 truncate"></h3>
+              <p id="detailModalPeriod" class="text-[12px] text-zinc-500 mt-0.5 font-medium"></p>
+            </div>
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <button id="detailExportBtn" class="bg-white border border-zinc-200 text-zinc-700 px-4 py-2.5 rounded-xl text-[12px] font-semibold shadow-sm hover:bg-zinc-50 transition-colors flex items-center gap-2">
+              <i class="fas fa-download opacity-70"></i> Export CSV
+            </button>
+            <button id="detailModalClose" title="Close" class="w-9 h-9 rounded-full bg-zinc-100 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900 transition-colors flex items-center justify-center">
+              <i class="fas fa-xmark text-[14px]"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Modal Body: Weekly DTR Table -->
+        <div class="flex-1 overflow-auto">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-zinc-50/50 sticky top-0 z-[1]">
+              <!-- Main Headers -->
+              <tr class="text-[10px] uppercase tracking-widest text-zinc-500">
+                <th class="px-5 py-4 border-b border-r border-zinc-200 font-semibold min-w-[120px] bg-zinc-50/50">Date</th>
+                <th colspan="2" class="px-5 py-2 border-b border-r border-zinc-200 font-semibold text-center text-zinc-900 bg-zinc-50/50">Morning Shift</th>
+                <th colspan="2" class="px-5 py-2 border-b border-r border-zinc-200 font-semibold text-center text-zinc-900 bg-zinc-50/50">Afternoon Shift</th>
+                <th colspan="2" class="px-5 py-2 border-b border-r border-zinc-200 font-semibold text-center text-orange-600 bg-zinc-50/50">Overtime</th>
+                <th class="px-5 py-4 border-b border-r border-zinc-200 font-semibold min-w-[280px] bg-zinc-50/50">Trip Details &amp; Notes</th>
+                <th class="px-5 py-4 border-b border-r border-zinc-200 font-semibold text-center min-w-[100px] bg-zinc-50/50">Total Hrs</th>
+                <th class="px-5 py-4 border-b border-zinc-200 font-semibold text-center min-w-[80px] bg-zinc-50/50">Actions</th>
+              </tr>
+              <!-- Sub Headers -->
+              <tr class="text-[9px] uppercase tracking-widest text-zinc-400 bg-zinc-50">
+                <th class="px-5 py-2 border-b border-r border-zinc-100 bg-zinc-50"></th>
+                <th class="px-5 py-2 border-b border-zinc-100 font-medium bg-zinc-50">Time In</th>
+                <th class="px-5 py-2 border-b border-r border-zinc-100 font-medium text-right bg-zinc-50">Time Out</th>
+                <th class="px-5 py-2 border-b border-zinc-100 font-medium bg-zinc-50">Time In</th>
+                <th class="px-5 py-2 border-b border-r border-zinc-100 font-medium text-right bg-zinc-50">Time Out</th>
+                <th class="px-5 py-2 border-b border-zinc-100 font-medium text-orange-500/70 bg-zinc-50">Time In</th>
+                <th class="px-5 py-2 border-b border-r border-zinc-100 font-medium text-orange-500/70 text-right bg-zinc-50">Time Out</th>
+                <th class="px-5 py-2 border-b border-r border-zinc-100 bg-zinc-50"></th>
+                <th class="px-5 py-2 border-b border-r border-zinc-100 bg-zinc-50"></th>
+                <th class="px-5 py-2 border-b border-zinc-100 bg-zinc-50"></th>
+              </tr>
+            </thead>
+            <tbody id="detailModalBody" class="text-[13px] text-zinc-700"></tbody>
+            <tfoot class="bg-zinc-50 border-t border-zinc-200 sticky bottom-0">
+              <tr>
+                <td colspan="8" class="px-5 py-4 text-right font-bold text-[11px] uppercase tracking-widest text-zinc-500 border-r border-zinc-200">Weekly Totals</td>
+                <td class="px-5 py-4 text-center border-r border-zinc-200">
+                  <span id="detailModalRegHrs" class="font-bold text-zinc-900 text-[15px] mono">0.0 <span class="text-[10px] font-semibold text-zinc-500 uppercase tracking-widest block mt-0.5">Reg Hrs</span></span>
+                  <span id="detailModalOtHrs" class="font-bold text-orange-600 text-[13px] block mt-2 mono"></span>
+                </td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function(){
+
+  // ---------- Pay period dates (matches the 6/23-6/29 sample sheet) ----------
+  let dates = ['2026-06-23','2026-06-24','2026-06-25','2026-06-26','2026-06-27','2026-06-28','2026-06-29'];
+
+  function dateLabel(dstr){
+    const d = new Date(dstr + 'T00:00:00');
+    return (d.getMonth()+1) + '/' + d.getDate();
+  }
+
+  // ---------- Sample company data (swap for your real API/Supabase query) ----------
+  // Each employee has one row per PROJECT they logged hours against during the period.
+  const employees = [
+    {
+      id:'e1', name:'DOE, JOHN', initials:'OJ',
+      philHealth:63, sss:63, pagibig:50,
+      projects:[
+        { project:'WAREHOUSE', location:'CATMON - MALABON', hours:{}, adj:0, sil:0, otHrs:0, nytDiff:0 },
+        { project:'CALVIN KLEIN', location:'MALL OF ASIA', hours:{'2026-06-23':8.00,'2026-06-26':7.00,'2026-06-29':6.00}, adj:0, sil:0, otHrs:7.00, nytDiff:13.00 },
+        { project:'CALVIN KLEIN', location:'UPTOWN TAGUIG', hours:{'2026-06-25':7.00,'2026-06-26':8.50,'2026-06-27':10.00}, adj:0, sil:0, otHrs:11.00, nytDiff:19.50 },
+        { project:'CALVIN KLEIN', location:'NEWPORT PASAY', hours:{'2026-06-27':4.00}, adj:0, sil:0, otHrs:1.50, nytDiff:2.40 },
+        { project:'FACOO', location:'DE CALDERON', hours:{'2026-06-24':1.00,'2026-06-26':2.00,'2026-06-27':2.00}, adj:0, sil:0, otHrs:0, nytDiff:1.00 },
+      ]
+    },
+    {
+      id:'e2', name:'LEBRON, JAMES', initials:'MJ',
+      philHealth:63, sss:63, pagibig:50,
+      projects:[
+        { project:'WAREHOUSE', location:'CATMON - MALABON', hours:{}, adj:0, sil:0, otHrs:0, nytDiff:0 },
+        { project:'LACOSTE - SINAN', location:'CATMON - MALABON - SAMPLE MODULE', hours:{'2026-06-26':4.00,'2026-06-27':3.00,'2026-06-28':5.00,'2026-06-29':11.00}, adj:0, sil:8.00, otHrs:3.00, nytDiff:0 },
+        { project:'CALVIN KLEIN', location:'UPTOWN TAGUIG', hours:{'2026-06-27':8.00}, adj:0, sil:0, otHrs:12.50, nytDiff:12.00 },
+        { project:'CALVIN KLEIN', location:'NEWPORT PASAY - REPAIR', hours:{'2026-06-25':6.00}, adj:0, sil:0, otHrs:4.00, nytDiff:6.50 },
+        { project:'CALVIN KLEIN', location:'MALL OF ASIA', hours:{'2026-06-23':11.00,'2026-06-24':11.00}, adj:0, sil:0, otHrs:6.00, nytDiff:14.00 },
+      ]
+    },
+    {
+      id:'e3', name:'SANTOS, SANTOS', initials:'SA',
+      philHealth:null, sss:null, pagibig:null, pending:true,
+      projects:[
+        { project:'RILCO SHARED', location:'RILCO OFFICE - ACCOUNTING', hours:{'2026-06-25':8.00,'2026-06-26':8.00,'2026-06-28':8.00}, adj:0, sil:0, otHrs:0, nytDiff:0 },
+      ]
+    },
+  ];
+
+  function num(v){ const n = parseFloat(v); return isNaN(n) ? 0 : n; }
+
+  function projectCalc(p){
+    let hoursSum = 0, daysWorked = 0;
+    dates.forEach(d => {
+      const h = num(p.hours[d]);
+      hoursSum += h;
+      if(h > 0) daysWorked++;
+    });
+    const totalHrs = hoursSum + num(p.adj) + num(p.sil);
+    return { hoursSum, daysWorked, totalHrs };
+  }
+
+  function employeeCalc(emp){
+    let totalHrs = 0, totOt = 0, nytDiff = 0;
+    const daysSet = new Set();
+    emp.projects.forEach(p => {
+      const c = projectCalc(p);
+      totalHrs += c.totalHrs;
+      totOt += num(p.otHrs);
+      nytDiff += num(p.nytDiff);
+      dates.forEach(d => { if(num(p.hours[d]) > 0) daysSet.add(d); });
+    });
+    const totalDeduction = emp.pending ? null : (num(emp.philHealth) + num(emp.sss) + num(emp.pagibig));
+    return { totalHrs, totOt, nytDiff, daysWorked: daysSet.size, totalDeduction };
+  }
+
+  const listEl = document.getElementById('employeeList');
+  const summaryEl = document.getElementById('summaryStrip');
+
+  function renderSummary(){
+    let totalHrs=0, totalOt=0, totalDeduction=0, projectCount=0;
+    employees.forEach(emp=>{
+      const c = employeeCalc(emp);
+      totalHrs += c.totalHrs; totalOt += c.totOt; totalDeduction += (c.totalDeduction || 0);
+      projectCount += emp.projects.length;
+    });
+    const cards = [
+      { label:'Employees', value: employees.length, icon:'fa-users', accent:'text-zinc-900' },
+      { label:'Project Entries', value: projectCount, icon:'fa-diagram-project', accent:'text-zinc-900' },
+      { label:'Total Hrs (Period)', value: totalHrs.toFixed(2), icon:'fa-clock', accent:'text-zinc-900' },
+      { label:'Total Deductions', value: '₱'+totalDeduction.toFixed(2), icon:'fa-peso-sign', accent:'text-rose-600' },
+    ];
+    summaryEl.innerHTML = cards.map(c => `
+      <div class="bg-white p-5 rounded-[20px] shadow-sm border border-zinc-200 flex items-center gap-4">
+        <div class="w-10 h-10 rounded-xl bg-zinc-50 border border-zinc-100 flex items-center justify-center">
+          <i class="fas ${c.icon} ${c.accent} text-[14px]"></i>
+        </div>
+        <div>
+          <p class="text-[11px] font-bold text-zinc-400 uppercase tracking-widest">${c.label}</p>
+          <p class="text-lg font-bold ${c.accent} leading-tight mt-0.5 mono">${c.value}</p>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function editableCell(value, onCommit, extraClass){
+    return `<input type="number" step="0.25" class="ledger-input mono ${extraClass||''}" value="${value === 0 ? '0' : (value || '')}" data-commit="1">`;
+  }
+
+  function tableHtml(emp){
+    const n = emp.projects.length;
+    const dateHeaders = dates.map(d => `<th class="px-3 py-3 border-b border-r border-zinc-200 font-semibold text-center min-w-[60px]">${dateLabel(d)}</th>`).join('');
+
+    const rows = emp.projects.map((p, idx) => {
+      const calc = projectCalc(p);
+      const dateCells = dates.map(d => `
+        <td class="border-r border-zinc-100 p-0">
+          <input type="number" step="0.25" min="0" class="ledger-input mono" value="${p.hours[d] !== undefined ? p.hours[d] : ''}" placeholder="-" data-emp="${emp.id}" data-proj="${idx}" data-date="${d}">
+        </td>`).join('');
+
+      const empLevelCells = idx === 0 ? (function(){
+        const ec = employeeCalc(emp);
+        const dedCellClass = emp.pending ? 'pending-cell' : 'deduction-cell';
+        const dedContent = emp.pending
+          ? 'PENDING'
+          : ('₱'+ec.totalDeduction.toFixed(2));
+        return `
+          <td rowspan="${n}" class="px-3 py-3 border-r border-zinc-200 text-center calc-cell mono align-top">${ec.daysWorked}</td>
+          <td rowspan="${n}" class="px-2 py-3 border-r border-zinc-200 text-center align-top p-0">
+            <input type="number" step="0.01" class="ledger-input mono" value="${emp.philHealth !== null ? emp.philHealth : ''}" placeholder="-" data-emp-field="philHealth" data-emp="${emp.id}">
+          </td>
+          <td rowspan="${n}" class="px-2 py-3 border-r border-zinc-200 text-center align-top p-0">
+            <input type="number" step="0.01" class="ledger-input mono" value="${emp.sss !== null ? emp.sss : ''}" placeholder="-" data-emp-field="sss" data-emp="${emp.id}">
+          </td>
+          <td rowspan="${n}" class="px-2 py-3 border-r border-zinc-200 text-center align-top p-0">
+            <input type="number" step="0.01" class="ledger-input mono" value="${emp.pagibig !== null ? emp.pagibig : ''}" placeholder="-" data-emp-field="pagibig" data-emp="${emp.id}">
+          </td>
+          <td rowspan="${n}" class="px-3 py-3 text-center align-top ${dedCellClass} mono">${dedContent}</td>`;
+      })() : '';
+
+      return `
+        <tr class="border-b border-zinc-100 hover:bg-zinc-50/70 transition-colors" data-emp-row="${emp.id}">
+          <td class="px-4 py-3 border-r border-zinc-100 text-[12px] font-semibold text-zinc-800 whitespace-nowrap">${p.project}</td>
+          <td class="px-4 py-3 border-r border-zinc-100 text-[12px] text-zinc-500 whitespace-nowrap">${p.location}</td>
+          ${dateCells}
+          <td class="border-r border-zinc-100 p-0"><input type="number" step="0.25" class="ledger-input mono" value="${num(p.adj) || ''}" placeholder="-" data-emp="${emp.id}" data-proj="${idx}" data-field="adj"></td>
+          <td class="border-r border-zinc-100 p-0"><input type="number" step="0.25" class="ledger-input mono" value="${num(p.sil) || ''}" placeholder="-" data-emp="${emp.id}" data-proj="${idx}" data-field="sil"></td>
+          <td class="px-3 py-3 border-r border-zinc-100 text-center calc-cell mono" data-total-hrs="${emp.id}-${idx}">${calc.totalHrs.toFixed(2)}</td>
+          <td class="border-r border-zinc-100 p-0"><input type="number" step="0.25" class="ledger-input mono" value="${num(p.otHrs) || ''}" placeholder="-" data-emp="${emp.id}" data-proj="${idx}" data-field="otHrs"></td>
+          <td class="border-r border-zinc-100 p-0"><input type="number" step="0.25" class="ledger-input mono" value="${num(p.nytDiff) || ''}" placeholder="-" data-emp="${emp.id}" data-proj="${idx}" data-field="nytDiff"></td>
+          <td class="px-3 py-3 border-r border-zinc-200 text-center calc-cell mono" data-days-project="${emp.id}-${idx}">${calc.daysWorked}</td>
+          ${empLevelCells}
+        </tr>`;
+    }).join('');
+
+    return `
+      <table class="w-full text-left border-collapse">
+        <thead class="bg-zinc-50/50">
+          <tr class="text-[10px] uppercase tracking-widest text-zinc-500">
+            <th class="px-4 py-3 border-b border-r border-zinc-200 font-semibold min-w-[140px]">Project</th>
+            <th class="px-4 py-3 border-b border-r border-zinc-200 font-semibold min-w-[170px]">Location</th>
+            ${dateHeaders}
+            <th class="px-3 py-3 border-b border-r border-zinc-200 font-semibold text-center">ADJ</th>
+            <th class="px-3 py-3 border-b border-r border-zinc-200 font-semibold text-center">SIL</th>
+            <th class="px-3 py-3 border-b border-r border-zinc-200 font-semibold text-center min-w-[80px]">Total<br>Hrs</th>
+            <th class="px-3 py-3 border-b border-r border-zinc-200 font-semibold text-center">Tot<br>OT</th>
+            <th class="px-3 py-3 border-b border-r border-zinc-200 font-semibold text-center">NYT<br>Diff</th>
+            <th class="px-3 py-3 border-b border-r border-zinc-200 font-semibold text-center min-w-[90px]">#Days Per<br>Project</th>
+            <th class="px-3 py-3 border-b border-r border-zinc-200 font-semibold text-center">#Days</th>
+            <th class="px-3 py-3 border-b border-r border-zinc-200 font-semibold text-center">Phil<br>Health</th>
+            <th class="px-3 py-3 border-b border-r border-zinc-200 font-semibold text-center">SSS</th>
+            <th class="px-3 py-3 border-b border-r border-zinc-200 font-semibold text-center">Pag-<br>IBIG</th>
+            <th class="px-3 py-3 border-b border-zinc-200 font-semibold text-center min-w-[100px]">Tot<br>Deduction</th>
+          </tr>
+        </thead>
+        <tbody class="text-[13px] text-zinc-700">
+          ${rows}
+        </tbody>
+      </table>`;
+  }
+
+  // ---------- Detailed DTR modal ----------
+  function fmtTime(hh, mm){
+    const period = hh >= 12 ? 'PM' : 'AM';
+    let h12 = hh % 12; if(h12 === 0) h12 = 12;
+    return h12 + ':' + String(mm).padStart(2,'0') + ' ' + period;
+  }
+  function addHours(startHH, startMM, hoursToAdd){
+    const totalMin = startHH*60 + startMM + Math.round(hoursToAdd*60);
+    let hh = Math.floor(totalMin/60) % 24;
+    const mm = totalMin % 60;
+    return {hh, mm};
+  }
+  // Converts an <input type="time"> value ("08:00") into {hh,mm}. Returns
+  // null for empty/invalid input so callers can tell "unset" apart from
+  // midnight.
+  function timeStrToObj(str){
+    if(!str) return null;
+    const parts = str.split(':');
+    if(parts.length < 2) return null;
+    const hh = parseInt(parts[0], 10), mm = parseInt(parts[1], 10);
+    if(isNaN(hh) || isNaN(mm)) return null;
+    return {hh, mm};
+  }
+  // Converts {hh,mm} back into the "HH:MM" string <input type="time"> expects.
+  function objToTimeStr(o){
+    if(!o) return '';
+    return String(o.hh).padStart(2,'0') + ':' + String(o.mm).padStart(2,'0');
+  }
+  // Duration in hours between two "HH:MM" strings; handles a shift that
+  // crosses midnight (e.g. OT 5:00 PM -> 12:00 AM). Returns 0 if either
+  // side is blank/invalid.
+  function durationHrs(inStr, outStr){
+    const a = timeStrToObj(inStr), b = timeStrToObj(outStr);
+    if(!a || !b) return 0;
+    let startMin = a.hh*60 + a.mm, endMin = b.hh*60 + b.mm;
+    if(endMin <= startMin) endMin += 24*60;
+    return (endMin - startMin) / 60;
+  }
+  // Total hours worked in a day, summed straight from the three shift
+  // blocks' time-in/time-out pairs -- this is now the single source of
+  // truth for "Hours Worked" rather than a manually typed number.
+  function computeHoursFromTimes(mIn, mOut, aIn, aOut, otIn, otOut){
+    return durationHrs(mIn, mOut) + durationHrs(aIn, aOut) + durationHrs(otIn, otOut);
+  }
+
+  // Unique, sorted project names / location names across all of an
+  // employee's project rows -- the pool of chip options offered when
+  // editing a day.
+  function uniqueValues(emp, key){
+    const set = new Set();
+    emp.projects.forEach(p => { if(p[key]) set.add(p[key]); });
+    return Array.from(set).sort();
+  }
+
+  function dayLabel(dstr){
+    const d = new Date(dstr + 'T00:00:00');
+    return d.toLocaleDateString('en-US', {weekday:'short'}) + ', ' + (d.getMonth()+1) + '/' + d.getDate();
+  }
+
+  // Works out the effective punch times and project/location entries for a
+  // given day. A day's hours can now come from multiple project+location
+  // rows at once (entries), and any admin-entered times in
+  // emp.dayTimes[d] win; otherwise, for a day with logged hours, an
+  // illustrative AM/PM/OT split is generated as a sensible starting point.
+  function computeDayTimeInfo(emp, d){
+    let dayHrs = 0, otHrsField = 0;
+    const entries = [];
+    emp.projects.forEach((p, idx) => {
+      const h = num(p.hours[d]);
+      if(h > 0){ dayHrs += h; entries.push({ project: p.project, location: p.location, hours: h, otHrs: num(p.otHrs), idx }); }
+    });
+    const entry = entries[0] || null;
+    if(entry) otHrsField = entry.otHrs;
+
+    const dt = (emp.dayTimes && emp.dayTimes[d]) || {};
+    let morningIn = null, morningOut = null, afternoonIn = null, afternoonOut = null, otStart = null, otEnd = null, hadLunch = false, otHrs = 0;
+
+    if(dayHrs > 0){
+      const regHrs = Math.min(dayHrs, 8);
+      otHrs = otHrsField > 0 ? Math.max(dayHrs - 8, 0) || Math.min(otHrsField, dayHrs) : 0;
+      const defMorningIn = {hh:8, mm:0};
+      const defMorningOut = addHours(8, 0, Math.min(regHrs, 4));
+      hadLunch = regHrs > 4;
+      const defAfternoonIn = {hh:13, mm:0};
+      const defAfternoonOut = hadLunch ? addHours(13, 0, regHrs - 4) : defAfternoonIn;
+      const defOtStart = hadLunch ? defAfternoonOut : defMorningOut;
+      const defOtEnd = otHrs > 0 ? addHours(defOtStart.hh, defOtStart.mm, otHrs) : defOtStart;
+
+      morningIn = timeStrToObj(dt.mIn) || defMorningIn;
+      morningOut = timeStrToObj(dt.mOut) || defMorningOut;
+      afternoonIn = timeStrToObj(dt.aIn) || (hadLunch ? defAfternoonIn : null);
+      afternoonOut = timeStrToObj(dt.aOut) || (hadLunch ? defAfternoonOut : null);
+      otStart = timeStrToObj(dt.otIn) || (otHrs > 0 ? defOtStart : null);
+      otEnd = timeStrToObj(dt.otOut) || (otHrs > 0 ? defOtEnd : null);
+    } else {
+      morningIn = timeStrToObj(dt.mIn);
+      morningOut = timeStrToObj(dt.mOut);
+      afternoonIn = timeStrToObj(dt.aIn);
+      afternoonOut = timeStrToObj(dt.aOut);
+      otStart = timeStrToObj(dt.otIn);
+      otEnd = timeStrToObj(dt.otOut);
+      hadLunch = !!(afternoonIn || afternoonOut);
+    }
+
+    return { dayHrs, otHrs, entry, entries, entryIdx: entry ? entry.idx : -1, morningIn, morningOut, afternoonIn, afternoonOut, otStart, otEnd, hadLunch };
+  }
+
+  // Builds one detail row per date. Punch times come from computeDayTimeInfo,
+  // which prefers admin-entered times (emp.dayTimes[d]) and falls back to an
+  // illustrative split derived from logged hours.
+  function detailRowsHtml(emp){
+    return dates.map(d => {
+      if(editingDetailDate === d){
+        return detailEditRowHtml(emp, d);
+      }
+      const info = computeDayTimeInfo(emp, d);
+      const { dayHrs, otHrs, entries, morningIn, morningOut, afternoonIn, afternoonOut, otStart, otEnd } = info;
+      const uniqueProjects = [...new Set(entries.map(e => e.project))];
+      const uniqueLocations = [...new Set(entries.map(e => e.location).filter(Boolean))];
+
+      if(dayHrs === 0){
+        return `
+        <tr class="bg-rose-50/30 border-b border-zinc-100 hover:bg-rose-50/50 transition-colors">
+          <td class="px-5 py-4 font-semibold text-rose-700 border-r border-zinc-100">${dayLabel(d)}</td>
+          <td class="px-5 py-4 ${morningIn ? 'text-zinc-600' : 'text-rose-300'} font-medium">${morningIn ? fmtTime(morningIn.hh, morningIn.mm) : '--:--'}</td>
+          <td class="px-5 py-4 ${morningOut ? 'text-zinc-600' : 'text-rose-300'} font-medium border-r border-zinc-100 text-right">${morningOut ? fmtTime(morningOut.hh, morningOut.mm) : '--:--'}</td>
+          <td class="px-5 py-4 ${afternoonIn ? 'text-zinc-600' : 'text-rose-300'} font-medium">${afternoonIn ? fmtTime(afternoonIn.hh, afternoonIn.mm) : '--:--'}</td>
+          <td class="px-5 py-4 ${afternoonOut ? 'text-zinc-600' : 'text-rose-300'} font-medium border-r border-zinc-100 text-right">${afternoonOut ? fmtTime(afternoonOut.hh, afternoonOut.mm) : '--:--'}</td>
+          <td class="px-5 py-4 ${otStart ? 'text-orange-600' : 'text-rose-300'} font-medium">${otStart ? fmtTime(otStart.hh, otStart.mm) : '--:--'}</td>
+          <td class="px-5 py-4 ${otEnd ? 'text-orange-600' : 'text-rose-300'} font-medium border-r border-zinc-100 text-right">${otEnd ? fmtTime(otEnd.hh, otEnd.mm) : '--:--'}</td>
+          <td class="px-5 py-4 border-r border-zinc-100">
+            <span class="text-[11px] font-bold uppercase tracking-widest text-rose-500">Absent</span>
+            ${(emp.dayNotes && emp.dayNotes[d]) ? `<span class="block text-[11px] text-zinc-500 italic normal-case font-medium mt-1">${emp.dayNotes[d]}</span>` : ''}
+          </td>
+          <td class="px-5 py-4 text-center border-r border-zinc-100"><span class="font-bold text-rose-600 text-sm mono">0.0</span></td>
+          <td class="px-5 py-4 text-center">
+            <button title="Edit Entry" data-date="${d}" class="edit-entry-btn w-8 h-8 rounded-lg bg-white border border-rose-200 text-rose-500 hover:bg-rose-100 transition-colors shadow-sm"><i class="fas fa-pen text-[11px]"></i></button>
+          </td>
+        </tr>`;
+      }
+
+      const regHrs = Math.min(dayHrs, 8);
+      return `
+        <tr class="border-b border-zinc-100 hover:bg-zinc-50 transition-colors">
+          <td class="px-5 py-4 font-semibold text-zinc-900 border-r border-zinc-100">${dayLabel(d)}</td>
+          <td class="px-5 py-4 whitespace-nowrap text-zinc-600 font-medium">${morningIn ? fmtTime(morningIn.hh, morningIn.mm) : '--:--'}</td>
+          <td class="px-5 py-4 whitespace-nowrap text-zinc-600 font-medium border-r border-zinc-100 text-right">${morningOut ? fmtTime(morningOut.hh, morningOut.mm) : '--:--'}</td>
+          <td class="px-5 py-4 whitespace-nowrap ${afternoonIn ? 'text-zinc-600' : 'text-zinc-300'} font-medium">${afternoonIn ? fmtTime(afternoonIn.hh, afternoonIn.mm) : '--:--'}</td>
+          <td class="px-5 py-4 whitespace-nowrap ${afternoonOut ? 'text-zinc-600' : 'text-zinc-300'} font-medium border-r border-zinc-100 text-right">${afternoonOut ? fmtTime(afternoonOut.hh, afternoonOut.mm) : '--:--'}</td>
+          <td class="px-5 py-4 whitespace-nowrap ${otStart ? 'text-orange-600' : 'text-zinc-300'} font-medium">${otStart ? fmtTime(otStart.hh, otStart.mm) : '--:--'}</td>
+          <td class="px-5 py-4 whitespace-nowrap ${otEnd ? 'text-orange-600' : 'text-zinc-300'} font-medium border-r border-zinc-100 text-right">${otEnd ? fmtTime(otEnd.hh, otEnd.mm) : '--:--'}</td>
+          <td class="px-5 py-4 border-r border-zinc-100">
+            <div class="flex flex-col gap-1.5">
+              <div class="flex flex-wrap gap-1">
+                ${uniqueProjects.map(p => `<span class="text-[9px] uppercase font-bold tracking-wide bg-zinc-100 text-zinc-700 px-1.5 py-0.5 rounded">${p}</span>`).join('')}
+              </div>
+              <div class="flex flex-wrap gap-1">
+                ${uniqueLocations.map(l => `<span class="text-[9px] uppercase font-bold tracking-wide text-sky-600"><i class="fas fa-location-dot text-[8px] mr-0.5"></i>${l}</span>`).join('')}
+              </div>
+              ${(emp.dayNotes && emp.dayNotes[d]) ? `<span class="text-[11px] text-zinc-500 italic normal-case font-medium mt-0.5">${emp.dayNotes[d]}</span>` : ''}
+            </div>
+          </td>
+          <td class="px-5 py-4 text-center border-r border-zinc-100">
+            <span class="font-bold text-zinc-900 text-sm mono">${regHrs.toFixed(1)}</span>
+            ${otHrs > 0 ? `<span class="text-orange-500 text-[11px] font-bold block mt-0.5 mono">+${otHrs.toFixed(1)} OT</span>` : ''}
+          </td>
+          <td class="px-5 py-4 text-center">
+            <button title="Edit Entry" data-date="${d}" class="edit-entry-btn w-8 h-8 rounded-lg bg-zinc-100 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900 transition-colors"><i class="fas fa-pen text-[11px]"></i></button>
+          </td>
+        </tr>`;
+    }).join('');
+  }
+
+  // Builds the inline edit form that replaces a single day's row when the
+  // admin clicks "Edit Entry" in the Detailed DTR modal.
+  function detailEditRowHtml(emp, d){
+    const info = computeDayTimeInfo(emp, d);
+    const { entries, morningIn, morningOut, afternoonIn, afternoonOut, otStart, otEnd } = info;
+    const notes = (emp.dayNotes && emp.dayNotes[d]) || '';
+    const selectedProjects = new Set(entries.map(e => e.project));
+    const selectedLocations = new Set(entries.map(e => e.location).filter(Boolean));
+    const allProjects = uniqueValues(emp, 'project');
+    const allLocations = uniqueValues(emp, 'location');
+    const startHrs = computeHoursFromTimes(
+      objToTimeStr(morningIn), objToTimeStr(morningOut),
+      objToTimeStr(afternoonIn), objToTimeStr(afternoonOut),
+      objToTimeStr(otStart), objToTimeStr(otEnd)
+    );
+
+    function timeInput(field, val){
+      return `<input type="time" data-edit-field="${field}" value="${objToTimeStr(val)}" class="time-input-plain w-full bg-transparent text-zinc-900 rounded-md px-2 py-1.5 text-[13px] font-semibold mono focus:outline-none">`;
+    }
+
+    // One shift block: an icon-labeled card containing an In/Out pair
+    // joined by a small arrow, so the three shifts read as a mini timeline.
+    function shiftCard(opts){
+      const { title, icon, inField, inVal, outField, outVal, tone } = opts;
+      const isOt = tone === 'ot';
+      const cardTone = isOt
+        ? 'border-orange-200 bg-orange-50/50 ot-card'
+        : 'border-zinc-200 bg-zinc-50/60';
+      const badgeTone = isOt ? 'bg-orange-100 text-orange-600' : 'bg-white text-zinc-500 border border-zinc-200';
+      const titleTone = isOt ? 'text-orange-600' : 'text-zinc-500';
+      return `
+        <div class="shift-card rounded-xl border ${cardTone} p-3.5">
+          <div class="flex items-center gap-2 mb-2.5">
+            <div class="w-6 h-6 rounded-lg ${badgeTone} flex items-center justify-center shrink-0">
+              <i class="fas ${icon} text-[10px]"></i>
+            </div>
+            <span class="text-[10px] font-bold uppercase tracking-widest ${titleTone}">${title}</span>
+          </div>
+          <div class="flex items-center gap-1.5 bg-white rounded-lg border border-zinc-200/80">
+            <div class="flex-1 min-w-0 px-1">
+              <span class="block text-[8px] font-bold uppercase tracking-wide text-zinc-400 pt-1.5 pl-1">In</span>
+              ${timeInput(inField, inVal)}
+            </div>
+            <i class="fas fa-arrow-right-long text-zinc-300 text-[10px] shrink-0"></i>
+            <div class="flex-1 min-w-0 px-1">
+              <span class="block text-[8px] font-bold uppercase tracking-wide text-zinc-400 pt-1.5 pl-1">Out</span>
+              ${timeInput(outField, outVal)}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    // A toggleable chip for the Projects / Locations multi-selects. Each
+    // one is an independent checkbox, so any combination of projects and
+    // any combination of locations can be picked for the same day.
+    function chip(role, value, checked, theme){
+      const onTone = theme === 'sky'
+        ? 'peer-checked:bg-sky-600 peer-checked:border-sky-600'
+        : 'peer-checked:bg-zinc-900 peer-checked:border-zinc-900';
+      return `
+        <label class="inline-flex">
+          <input type="checkbox" class="peer sr-only" data-edit-multi="${role}" value="${value}" ${checked ? 'checked' : ''}>
+          <span class="cursor-pointer select-none text-[11px] font-semibold px-3 py-1.5 rounded-full border border-zinc-200 bg-white text-zinc-600 ${onTone} peer-checked:text-white transition-colors">${value}</span>
+        </label>`;
+    }
+
+    function chipSection(opts){
+      const { title, icon, role, options, selectedSet, theme } = opts;
+      const iconTone = theme === 'sky' ? 'text-sky-600' : 'text-zinc-500';
+      const chips = options.length
+        ? options.map(v => chip(role, v, selectedSet.has(v), theme)).join('')
+        : `<span class="text-[11px] text-zinc-400 italic">No ${title.toLowerCase()} on record yet</span>`;
+      return `
+        <div class="rounded-xl border border-zinc-200 bg-zinc-50/60 p-3.5">
+          <div class="flex items-center justify-between mb-2.5">
+            <div class="flex items-center gap-2">
+              <div class="w-6 h-6 rounded-lg bg-white ${iconTone} border border-zinc-200 flex items-center justify-center shrink-0">
+                <i class="fas ${icon} text-[10px]"></i>
+              </div>
+              <span class="text-[10px] font-bold uppercase tracking-widest text-zinc-500">${title}</span>
+            </div>
+            <span class="text-[9px] font-semibold text-zinc-400 uppercase tracking-wide">Select all that apply</span>
+          </div>
+          <div class="flex flex-wrap gap-2" data-chip-group="${role}">${chips}</div>
+        </div>`;
+    }
+
+    return `
+      <tr class="bg-zinc-50/40 border-b border-zinc-200" data-edit-date="${d}">
+        <td colspan="9" class="px-5 py-5">
+          <div class="edit-entry-card flex flex-col gap-4 max-w-3xl mx-auto rounded-2xl border border-zinc-200 bg-white shadow-sm p-5">
+
+            <div class="flex items-center justify-between pb-4 border-b border-zinc-100">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-zinc-900 flex items-center justify-center shrink-0">
+                  <i class="fas fa-calendar-day text-white text-[12px]"></i>
+                </div>
+                <p class="font-bold text-zinc-900 text-[14px]">${dayLabel(d)}</p>
+              </div>
+              <span class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-white bg-zinc-900 px-2.5 py-1.5 rounded-full">
+                <i class="fas fa-pen text-[8px]"></i> Editing Entry
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              ${shiftCard({ title:'Morning Shift', icon:'fa-sun', inField:'mIn', inVal:morningIn, outField:'mOut', outVal:morningOut })}
+              ${shiftCard({ title:'Afternoon Shift', icon:'fa-cloud-sun', inField:'aIn', inVal:afternoonIn, outField:'aOut', outVal:afternoonOut })}
+              ${shiftCard({ title:'Overtime', icon:'fa-moon', inField:'otIn', inVal:otStart, outField:'otOut', outVal:otEnd, tone:'ot' })}
+            </div>
+
+            <div class="flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-900 text-white px-4 py-3">
+              <div class="flex items-center gap-2">
+                <i class="fas fa-clock text-[12px] opacity-70"></i>
+                <span class="text-[10px] font-bold uppercase tracking-widest opacity-70">Hours Worked <span class="opacity-60 normal-case font-medium">(auto-calculated from time in/out)</span></span>
+              </div>
+              <span data-hours-display class="text-[16px] font-bold mono">${startHrs.toFixed(2)}</span>
+            </div>
+
+            ${chipSection({ title:'Projects', icon:'fa-diagram-project', role:'project', options:allProjects, selectedSet:selectedProjects })}
+            ${chipSection({ title:'Locations', icon:'fa-location-dot', role:'location', options:allLocations, selectedSet:selectedLocations, theme:'sky' })}
+            <p class="text-[10px] text-zinc-400 -mt-2">Leave every project unchecked to mark this day as absent. Selecting more than one project/location splits the computed hours evenly across each combination.</p>
+
+            <div class="rounded-xl border border-zinc-200 bg-zinc-50/60 p-3.5">
+              <div class="flex items-center gap-2 mb-2.5">
+                <div class="w-6 h-6 rounded-lg bg-white text-zinc-500 border border-zinc-200 flex items-center justify-center shrink-0">
+                  <i class="fas fa-note-sticky text-[10px]"></i>
+                </div>
+                <span class="text-[10px] font-bold uppercase tracking-widest text-zinc-500">Notes</span>
+              </div>
+              <textarea data-edit-field="notes" rows="2" placeholder="Add remarks about this entry..." class="block w-full text-[12px] text-zinc-900 bg-white rounded-lg border border-zinc-200 p-2.5 focus:ring-2 focus:ring-zinc-900 outline-none resize-none">${notes}</textarea>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-1">
+              <button data-date="${d}" class="cancel-detail-btn flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-[12px] font-bold text-zinc-600 bg-white border border-zinc-200 hover:bg-zinc-50 transition-colors">
+                <i class="fas fa-xmark text-[10px]"></i> Cancel
+              </button>
+              <button data-date="${d}" class="save-detail-btn flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-[12px] font-bold text-white bg-zinc-900 hover:bg-zinc-800 transition-colors shadow-sm">
+                <i class="fas fa-check text-[10px]"></i> Save
+              </button>
+            </div>
+          </div>
+        </td>
+      </tr>`;
+  }
+
+  const detailModal = document.getElementById('detailModal');
+  let currentDetailEmp = null;
+  let editingDetailDate = null;
+
+  function refreshDetailModal(){
+    if(!currentDetailEmp) return;
+    const emp = currentDetailEmp;
+    const c = employeeCalc(emp);
+    document.getElementById('detailModalBody').innerHTML = detailRowsHtml(emp);
+    document.getElementById('detailModalRegHrs').innerHTML = (c.totalHrs - c.totOt).toFixed(1) + ' <span class="text-[10px] font-semibold text-zinc-500 uppercase tracking-widest block mt-0.5">Reg Hrs</span>';
+    document.getElementById('detailModalOtHrs').innerHTML = c.totOt > 0 ? ('+' + c.totOt.toFixed(1) + ' <span class="text-[10px] font-semibold text-orange-500/70 uppercase tracking-widest block mt-0.5">OT Hrs</span>') : '';
+  }
+
+  function openDetailModal(empId){
+    const emp = findEmp(empId);
+    if(!emp) return;
+    currentDetailEmp = emp;
+    editingDetailDate = null;
+    document.getElementById('detailModalInitials').textContent = emp.initials;
+    document.getElementById('detailModalName').textContent = emp.name;
+    document.getElementById('detailModalPeriod').textContent = dateLabel(dates[0]) + ' \u2013 ' + dateLabel(dates[dates.length-1]);
+    refreshDetailModal();
+    detailModal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeDetailModal(){
+    detailModal.classList.add('hidden');
+    document.body.style.overflow = '';
+    currentDetailEmp = null;
+    editingDetailDate = null;
+  }
+
+  // Saves the inline edit form for a given date: hours worked are computed
+  // straight from the six time-in/time-out fields; the selected Projects
+  // and Locations (each independently multi-selectable) are combined into
+  // every project x location pairing the admin checked, and the computed
+  // hours are split evenly across those pairings. A pairing that doesn't
+  // already exist as a project row for this employee is created on the
+  // fly, so it also shows up in the main ledger table.
+  function saveDetailEdit(d){
+    if(!currentDetailEmp) return;
+    const emp = currentDetailEmp;
+    const row = document.querySelector('[data-edit-date="' + d + '"]');
+    if(!row) return;
+
+    const notesVal = row.querySelector('[data-edit-field="notes"]').value.trim();
+    const mIn = row.querySelector('[data-edit-field="mIn"]').value;
+    const mOut = row.querySelector('[data-edit-field="mOut"]').value;
+    const aIn = row.querySelector('[data-edit-field="aIn"]').value;
+    const aOut = row.querySelector('[data-edit-field="aOut"]').value;
+    const otIn = row.querySelector('[data-edit-field="otIn"]').value;
+    const otOut = row.querySelector('[data-edit-field="otOut"]').value;
+
+    const selectedProjects = Array.from(row.querySelectorAll('[data-edit-multi="project"]:checked')).map(el => el.value);
+    const selectedLocations = Array.from(row.querySelectorAll('[data-edit-multi="location"]:checked')).map(el => el.value);
+
+    const totalHrs = computeHoursFromTimes(mIn, mOut, aIn, aOut, otIn, otOut);
+
+    // Clear this date across all of the employee's projects first, so an
+    // entry never lives under stale rows from a previous save.
+    emp.projects.forEach(p => { p.hours[d] = undefined; });
+
+    if(selectedProjects.length){
+      const locs = selectedLocations.length ? selectedLocations : [''];
+      const combos = [];
+      selectedProjects.forEach(proj => { locs.forEach(loc => combos.push({ project: proj, location: loc })); });
+      const hrsPerCombo = combos.length ? Math.round((totalHrs / combos.length) * 100) / 100 : 0;
+      combos.forEach(c => {
+        let target = emp.projects.find(p => p.project === c.project && p.location === c.location);
+        if(!target){
+          target = { project: c.project, location: c.location, hours:{}, adj:0, sil:0, otHrs:0, nytDiff:0 };
+          emp.projects.push(target);
+        }
+        target.hours[d] = hrsPerCombo;
+      });
+    }
+
+    emp.dayNotes = emp.dayNotes || {};
+    if(notesVal){ emp.dayNotes[d] = notesVal; } else { delete emp.dayNotes[d]; }
+
+    // Store the admin-entered punch times. An entry is only kept if at
+    // least one time field was actually filled in; otherwise we drop it so
+    // the illustrative fallback (derived from Hours Worked) takes over
+    // again the next time this day is viewed.
+    emp.dayTimes = emp.dayTimes || {};
+    if(mIn || mOut || aIn || aOut || otIn || otOut){
+      emp.dayTimes[d] = { mIn, mOut, aIn, aOut, otIn, otOut };
+    } else {
+      delete emp.dayTimes[d];
+    }
+
+    editingDetailDate = null;
+    refreshDetailModal();
+    refreshCard(emp);
+    renderSummary();
+  }
+
+  // Live-updates the "Hours Worked (auto-calculated)" display inside an
+  // open edit form whenever one of its six time fields changes, without
+  // re-rendering the whole row (which would drop focus mid-edit).
+  document.addEventListener('input', function(e){
+    const t = e.target;
+    if(!t.matches('[data-edit-field="mIn"],[data-edit-field="mOut"],[data-edit-field="aIn"],[data-edit-field="aOut"],[data-edit-field="otIn"],[data-edit-field="otOut"]')) return;
+    const row = t.closest('[data-edit-date]');
+    if(!row) return;
+    const val = f => row.querySelector('[data-edit-field="'+f+'"]').value;
+    const hrs = computeHoursFromTimes(val('mIn'), val('mOut'), val('aIn'), val('aOut'), val('otIn'), val('otOut'));
+    const display = row.querySelector('[data-hours-display]');
+    if(display) display.textContent = hrs.toFixed(2);
+  });
+
+  document.getElementById('detailModalClose').addEventListener('click', closeDetailModal);
+  document.getElementById('detailModalBackdrop').addEventListener('click', closeDetailModal);
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape' && !detailModal.classList.contains('hidden')) closeDetailModal();
+  });
+
+  document.getElementById('detailExportBtn').addEventListener('click', function(){
+    if(!currentDetailEmp) return;
+    const emp = currentDetailEmp;
+    const headers = ['Date','Morning In','Morning Out','Afternoon In','Afternoon Out','OT In','OT Out','Project','Location','Total Hrs'];
+    const lines = [headers.join(',')];
+    const t = (o) => o ? fmtTime(o.hh, o.mm) : '';
+    dates.forEach(d => {
+      const info = computeDayTimeInfo(emp, d);
+      const row = info.dayHrs === 0
+        ? [dayLabel(d), t(info.morningIn), t(info.morningOut), t(info.afternoonIn), t(info.afternoonOut), t(info.otStart), t(info.otEnd), 'ABSENT', '', '0.0']
+        : [dayLabel(d), t(info.morningIn), t(info.morningOut), t(info.afternoonIn), t(info.afternoonOut), t(info.otStart), t(info.otEnd), info.entry.project, info.entry.location, info.dayHrs.toFixed(1)];
+      lines.push(row.map(v => { v = String(v); return (v.includes(',')) ? '"'+v+'"' : v; }).join(','));
+    });
+    const blob = new Blob([lines.join('\n')], {type:'text/csv'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'rilco_dtr_' + emp.name.toLowerCase().replace(/[^a-z0-9]+/g,'_') + '.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  function cardHtml(emp, openDefault){
+    const c = employeeCalc(emp);
+    return `
+      <div class="card bg-white rounded-[24px] shadow-sm border border-zinc-200 overflow-hidden ${openDefault ? 'open' : ''}" data-card="${emp.id}" data-name="${emp.name.toLowerCase()}">
+        <div class="card-toggle w-full flex items-center justify-between gap-4 px-6 py-5 text-left hover:bg-zinc-50/60 transition-colors cursor-pointer" data-emp="${emp.id}">
+          <div class="flex items-center gap-4 min-w-0">
+            <div class="w-11 h-11 shrink-0 bg-zinc-900 rounded-full flex items-center justify-center text-white font-bold text-[13px] tracking-wide shadow-sm">${emp.initials}</div>
+            <div class="min-w-0">
+              <p class="font-bold text-[14px] text-zinc-900 truncate">${emp.name}</p>
+              <p class="text-[11px] font-semibold text-zinc-400 uppercase tracking-widest mt-0.5">${emp.projects.length} project${emp.projects.length===1?'':'s'} &middot; ${c.daysWorked} days worked</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-3 sm:gap-6 shrink-0">
+            <div class="text-right hidden sm:block">
+              <span class="font-bold text-zinc-900 text-[14px] mono">${c.totalHrs.toFixed(2)} <span class="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">Total Hrs</span></span>
+              ${c.totOt > 0 ? `<span class="font-bold text-orange-600 text-[12px] block mt-0.5 mono">+${c.totOt.toFixed(2)} OT</span>` : ''}
+            </div>
+            <button class="view-dtr-btn shrink-0 flex items-center gap-2 bg-white border border-zinc-200 text-zinc-700 px-3.5 py-2 rounded-lg text-[12px] font-semibold shadow-sm hover:bg-zinc-900 hover:text-white hover:border-zinc-900 transition-colors" data-emp="${emp.id}" title="View Detailed DTR">
+              <i class="fas fa-magnifying-glass-chart text-[11px]"></i>
+              <span class="hidden md:inline">Detailed DTR</span>
+            </button>
+            <i class="fas fa-chevron-down chevron text-zinc-400 text-[13px]"></i>
+          </div>
+        </div>
+        <div class="dtr-body border-t border-zinc-200">
+          <div class="overflow-x-auto" data-table-holder="${emp.id}">
+            ${tableHtml(emp)}
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function renderList(){
+    listEl.innerHTML = employees.map((emp,i) => cardHtml(emp, i===0)).join('');
+    document.getElementById('paginationLabel').innerHTML =
+      'Showing <span class="font-bold text-zinc-900">' + employees.length + '</span> of <span class="font-bold text-zinc-900">' + employees.length + '</span> employees';
+  }
+
+  function findEmp(id){ return employees.find(e => e.id === id); }
+
+  function refreshCard(emp){
+    const card = document.querySelector('[data-card="'+emp.id+'"]');
+    const wasOpen = card.classList.contains('open');
+    const wrapper = document.createElement('div');
+    wrapper.innerHTML = cardHtml(emp, wasOpen);
+    card.replaceWith(wrapper.firstElementChild);
+  }
+
+  // ---------- Event delegation: card expand/collapse ----------
+  document.addEventListener('click', function(e){
+    const dtrBtn = e.target.closest('.view-dtr-btn');
+    if(dtrBtn){
+      openDetailModal(dtrBtn.dataset.emp);
+      return;
+    }
+    const toggleBtn = e.target.closest('.card-toggle');
+    if(toggleBtn){
+      const card = toggleBtn.closest('.card');
+      card.classList.toggle('open');
+      return;
+    }
+    const editEntryBtn = e.target.closest('.edit-entry-btn');
+    if(editEntryBtn){
+      editingDetailDate = editEntryBtn.dataset.date;
+      refreshDetailModal();
+      return;
+    }
+    const cancelDetailBtn = e.target.closest('.cancel-detail-btn');
+    if(cancelDetailBtn){
+      editingDetailDate = null;
+      refreshDetailModal();
+      return;
+    }
+    const saveDetailBtn = e.target.closest('.save-detail-btn');
+    if(saveDetailBtn){
+      saveDetailEdit(saveDetailBtn.dataset.date);
+      return;
+    }
+  });
+
+  // ---------- Event delegation: live editing ----------
+  document.addEventListener('change', function(e){
+    const t = e.target;
+    if(t.dataset.emp && t.dataset.proj !== undefined && t.dataset.date){
+      const emp = findEmp(t.dataset.emp);
+      const p = emp.projects[Number(t.dataset.proj)];
+      p.hours[t.dataset.date] = t.value === '' ? undefined : t.value;
+      refreshCard(emp); renderSummary();
+      return;
+    }
+    if(t.dataset.emp && t.dataset.proj !== undefined && t.dataset.field){
+      const emp = findEmp(t.dataset.emp);
+      const p = emp.projects[Number(t.dataset.proj)];
+      p[t.dataset.field] = t.value === '' ? 0 : t.value;
+      refreshCard(emp); renderSummary();
+      return;
+    }
+    if(t.dataset.empField && t.dataset.emp){
+      const emp = findEmp(t.dataset.emp);
+      emp[t.dataset.empField] = t.value === '' ? null : t.value;
+      if(emp.philHealth !== null && emp.sss !== null && emp.pagibig !== null) emp.pending = false;
+      refreshCard(emp); renderSummary();
+      return;
+    }
+  });
+
+  // ---------- Filters ----------
+  document.getElementById('employeeSearch').addEventListener('input', function(){
+    const q = this.value.trim().toLowerCase();
+    document.querySelectorAll('.card').forEach(card => {
+      const nameMatch = card.dataset.name.includes(q);
+      const projMatch = Array.from(card.querySelectorAll('td.px-4.py-3.border-r.border-zinc-100.text-\\[12px\\].font-semibold')).some(td => td.textContent.toLowerCase().includes(q));
+      card.style.display = (nameMatch || projMatch || q==='') ? '' : 'none';
+    });
+  });
+
+  // ---------- Period range ----------
+  document.getElementById('applyPeriodBtn').addEventListener('click', function(){
+    const start = document.getElementById('periodStart').value;
+    if(!start) return;
+    // Build the start date using Date.UTC (not local midnight) so the later
+    // toISOString() conversion back to a date string can't shift by a day
+    // in timezones ahead of/behind UTC (e.g. PH, UTC+8).
+    const [y, m, d0] = start.split('-').map(Number);
+    const startDate = new Date(Date.UTC(y, m - 1, d0));
+    dates = Array.from({length:7}, (_,i) => {
+      const d = new Date(startDate.getTime() + i*86400000);
+      return d.toISOString().slice(0,10);
+    });
+    renderList(); renderSummary();
+  });
+
+  // ---------- Expand all ----------
+  let allExpanded = false;
+  document.getElementById('expandAllBtn').addEventListener('click', function(){
+    allExpanded = !allExpanded;
+    document.querySelectorAll('.card').forEach(card => card.classList.toggle('open', allExpanded));
+    this.innerHTML = allExpanded
+      ? '<i class="fas fa-arrows-up-down opacity-70"></i> Collapse All'
+      : '<i class="fas fa-arrows-up-down opacity-70"></i> Expand All';
+  });
+
+  // ---------- Approve all ----------
+  document.getElementById('approveAllBtn').addEventListener('click', function(){
+    this.innerHTML = '<i class="fas fa-check-circle"></i> Period Approved';
+    this.classList.add('bg-green-700','hover:bg-green-700');
+  });
+
+  // ---------- Export CSV ----------
+  document.getElementById('exportAllBtn').addEventListener('click', function(){
+    const headers = ['Name','Project','Location', ...dates.map(dateLabel), 'ADJ','SIL','Total Hrs','Tot OT','NYT Diff','#Days Per Project','#Days','Phil Health','SSS','Pag-IBIG','Tot Deduction'];
+    const lines = [headers.join(',')];
+    employees.forEach(emp => {
+      const ec = employeeCalc(emp);
+      emp.projects.forEach((p, idx) => {
+        const pc = projectCalc(p);
+        const row = [
+          emp.name, p.project, p.location,
+          ...dates.map(d => p.hours[d] !== undefined ? p.hours[d] : ''),
+          p.adj || '', p.sil || '',
+          pc.totalHrs.toFixed(2), p.otHrs || '', p.nytDiff || '', pc.daysWorked,
+          idx === 0 ? ec.daysWorked : '',
+          idx === 0 ? (emp.philHealth ?? '') : '',
+          idx === 0 ? (emp.sss ?? '') : '',
+          idx === 0 ? (emp.pagibig ?? '') : '',
+          idx === 0 ? (emp.pending ? 'PENDING' : ec.totalDeduction.toFixed(2)) : ''
+        ].map(v => {
+          v = v === undefined || v === null ? '' : String(v);
+          return (v.includes(',') || v.includes('"')) ? '"' + v.replace(/"/g,'""') + '"' : v;
+        });
+        lines.push(row.join(','));
+      });
+    });
+    const blob = new Blob([lines.join('\n')], {type:'text/csv'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'rilco_dtr_all_employees.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  renderSummary();
+  renderList();
+})();
+</script>
+</body>
+</html>

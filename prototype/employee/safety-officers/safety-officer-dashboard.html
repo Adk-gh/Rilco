@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RILCO Builder - Safety Officer Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #e4e4e7; border-radius: 10px; }
+  </style>
+</head>
+<body class="bg-zinc-50 text-zinc-900 selection:bg-zinc-200">
+  <div class="flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <aside class="w-64 bg-white border-r border-zinc-200 flex flex-col z-20 shrink-0">
+      <div class="p-6 border-b border-zinc-100">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 bg-zinc-900 rounded-xl flex items-center justify-center shadow-sm">
+            <i class="fas fa-hard-hat text-white text-sm"></i>
+          </div>
+          <div>
+            <h1 class="font-bold text-[15px] tracking-tight text-zinc-900 leading-tight">RILCO Builder</h1>
+            <p class="text-[11px] font-medium text-zinc-500 uppercase tracking-widest">Safety Portal</p>
+          </div>
+        </div>
+      </div>
+
+      <nav class="flex-1 px-3 py-6 space-y-1 overflow-y-auto">
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-zinc-100 text-zinc-900 font-semibold transition-colors">
+          <i class="fas fa-clipboard-list w-5 text-center text-zinc-700"></i>
+          <span class="text-[13px]">Live Roster</span>
+        </a>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 font-medium transition-colors">
+          <i class="fas fa-clock w-5 text-center"></i>
+          <span class="text-[13px]">My DTR</span>
+        </a>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 font-medium transition-colors">
+          <i class="fas fa-file-alt w-5 text-center"></i>
+          <span class="text-[13px]">Safety Procedures</span>
+        </a>
+      </nav>
+
+      <div class="p-4 border-t border-zinc-100">
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 font-medium transition-colors mb-1">
+          <i class="fas fa-user-circle w-5 text-center"></i>
+          <span class="text-[13px]">My Profile</span>
+        </a>
+        <a href="C:\Users\HP\RILCO SYS\prototype\admin\login.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-red-600 hover:bg-red-50 font-medium transition-colors">
+          <i class="fas fa-sign-out-alt w-5 text-center"></i>
+          <span class="text-[13px]">Logout</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col min-w-0 overflow-hidden relative">
+      <header class="bg-zinc-50/80 backdrop-blur-md border-b border-zinc-200/60 px-8 py-5 flex justify-between items-center sticky top-0 z-10">
+        <div>
+          <h2 class="text-xl font-bold tracking-tight text-zinc-900">Safety & Site Operations</h2>
+          <p class="text-[13px] text-zinc-500 mt-0.5" id="headerDate"></p>
+        </div>
+        <div class="flex items-center gap-5">
+            <div class="flex items-center gap-3 pl-5 border-l border-zinc-200">
+              <div class="w-10 h-10 bg-amber-100 text-amber-700 border border-amber-200 rounded-full flex items-center justify-center font-bold tracking-wider text-sm shadow-sm">
+                SO
+              </div>
+              <div class="hidden md:block">
+                <p class="text-[13px] font-semibold text-zinc-900 leading-tight">Marcus Safety</p>
+                <p class="text-[11px] text-zinc-500 uppercase tracking-widest font-medium mt-0.5">Safety Officer</p>
+              </div>
+            </div>
+        </div>
+      </header>
+
+      <div class="flex-1 overflow-y-auto p-8 max-w-7xl mx-auto w-full">
+
+        <!-- Top Section: Hybrid View -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-8">
+
+            <!-- Left: Personal Time Clock -->
+            <div class="lg:col-span-4 bg-white rounded-[24px] shadow-sm border border-zinc-200 p-6 flex flex-col">
+                <div class="flex justify-between items-center mb-5">
+                    <h3 class="text-[11px] font-bold text-zinc-400 uppercase tracking-widest">My Time Clock</h3>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span class="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Active</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 mb-3">
+                    <button onclick="punchTime(this, 'AM IN')" class="punch-btn relative w-full bg-zinc-50 text-zinc-600 py-3 rounded-xl border border-zinc-200 hover:border-zinc-300 transition-all active:scale-95 flex flex-col items-center">
+                        <span class="font-semibold tracking-wide text-[12px]">AM IN</span>
+                    </button>
+                    <button onclick="punchTime(this, 'AM OUT')" class="punch-btn relative w-full bg-zinc-50 text-zinc-600 py-3 rounded-xl border border-zinc-200 hover:border-zinc-300 transition-all active:scale-95 flex flex-col items-center">
+                        <span class="font-semibold tracking-wide text-[12px]">AM OUT</span>
+                    </button>
+                    <button onclick="punchTime(this, 'PM IN')" class="punch-btn relative w-full bg-zinc-50 text-zinc-600 py-3 rounded-xl border border-zinc-200 hover:border-zinc-300 transition-all active:scale-95 flex flex-col items-center">
+                        <span class="font-semibold tracking-wide text-[12px]">PM IN</span>
+                    </button>
+                    <button onclick="punchTime(this, 'PM OUT')" class="punch-btn relative w-full bg-zinc-50 text-zinc-600 py-3 rounded-xl border border-zinc-200 hover:border-zinc-300 transition-all active:scale-95 flex flex-col items-center">
+                        <span class="font-semibold tracking-wide text-[12px]">PM OUT</span>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 pt-3 border-t border-zinc-100 mt-auto">
+                    <button onclick="punchTime(this, 'OT IN')" class="punch-btn relative w-full bg-orange-50/50 text-orange-600 py-2.5 rounded-xl border border-orange-100 hover:bg-orange-50 transition-all active:scale-95 flex flex-col items-center">
+                        <span class="font-semibold tracking-wide text-[12px]">OT IN</span>
+                    </button>
+                    <button onclick="punchTime(this, 'OT OUT')" class="punch-btn relative w-full bg-zinc-50 text-zinc-400 py-2.5 rounded-xl border border-zinc-100 transition-all active:scale-95 flex flex-col items-center">
+                        <span class="font-semibold tracking-wide text-[12px]">OT OUT</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right: Site Overview Stats -->
+            <div class="lg:col-span-8 grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Stat 1 -->
+                <div class="bg-zinc-900 rounded-[24px] shadow-sm p-6 relative overflow-hidden text-white flex flex-col justify-between">
+                    <div class="absolute -right-8 -top-8 w-24 h-24 bg-white/5 rounded-full blur-xl"></div>
+                    <div class="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center mb-4 border border-white/5">
+                        <i class="fas fa-users text-emerald-400 text-lg"></i>
+                    </div>
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-widest text-zinc-400 mb-0.5">On-Site Now</p>
+                        <p class="text-3xl font-bold tracking-tight">124</p>
+                    </div>
+                </div>
+
+                <!-- Stat 2 -->
+                <div class="bg-white rounded-[24px] shadow-sm border border-zinc-200 p-6 flex flex-col justify-between">
+                    <div class="w-10 h-10 bg-orange-50 rounded-xl flex items-center justify-center mb-4 border border-orange-100">
+                        <i class="fas fa-clock text-orange-500 text-lg"></i>
+                    </div>
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-widest text-zinc-400 mb-0.5">Active Overtime</p>
+                        <p class="text-3xl font-bold tracking-tight text-zinc-900">12</p>
+                    </div>
+                </div>
+
+                <!-- Stat 3 -->
+                <div class="bg-white rounded-[24px] shadow-sm border border-zinc-200 p-6 flex flex-col justify-between">
+                    <div class="w-10 h-10 bg-rose-50 rounded-xl flex items-center justify-center mb-4 border border-rose-100">
+                        <i class="fas fa-user-times text-rose-500 text-lg"></i>
+                    </div>
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-widest text-zinc-400 mb-0.5">Missing / Absent</p>
+                        <p class="text-3xl font-bold tracking-tight text-zinc-900">3</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Worker Roster Table -->
+        <div class="bg-white rounded-[24px] shadow-sm border border-zinc-200 overflow-hidden">
+
+            <!-- Table Controls -->
+            <div class="p-6 border-b border-zinc-100 flex flex-wrap items-center justify-between gap-4">
+                <h3 class="text-[14px] font-bold text-zinc-900 uppercase tracking-wide">Live Worker Roster</h3>
+
+                <div class="flex gap-3 flex-1 max-w-md ml-auto">
+                    <div class="relative flex-1">
+                        <i class="fas fa-search absolute left-4 top-3 text-zinc-400 text-xs"></i>
+                        <input type="text" placeholder="Search worker..." class="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-[12px] font-medium rounded-xl py-2.5 pl-9 pr-4 focus:ring-2 focus:ring-zinc-900 outline-none transition-all">
+                    </div>
+                    <div class="relative w-40">
+                        <select title="Site" class="w-full bg-zinc-50 border border-zinc-200 text-zinc-700 text-[12px] font-medium rounded-xl py-2.5 pl-4 pr-8 appearance-none focus:ring-2 focus:ring-zinc-900 outline-none transition-all">
+                            <option value="">All Sites</option>
+                            <option value="makati">RCC Makati</option>
+                            <option value="trinoma">Trinoma</option>
+                            <option value="warehouse">Main Warehouse</option>
+                        </select>
+                        <i class="fas fa-chevron-down absolute right-3 top-3.5 text-[10px] text-zinc-400 pointer-events-none"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Table -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[700px]">
+                    <thead class="bg-zinc-50/50">
+                        <tr class="text-[10px] uppercase tracking-widest text-zinc-500 border-b border-zinc-200">
+                            <th class="px-6 py-4 font-semibold">Worker Name</th>
+                            <th class="px-6 py-4 font-semibold">Role</th>
+                            <th class="px-6 py-4 font-semibold">Location / Project</th>
+                            <th class="px-6 py-4 font-semibold">Last Punch</th>
+                            <th class="px-6 py-4 font-semibold text-center">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-[13px] text-zinc-700 divide-y divide-zinc-100">
+
+                        <!-- Worker 1 -->
+                        <tr class="hover:bg-zinc-50 transition-colors">
+                            <td class="px-6 py-4">
+                                <p class="font-semibold text-zinc-900">Carlos Mendoza</p>
+                                <p class="text-[11px] text-zinc-500 mt-0.5">ID: RLC-2091</p>
+                            </td>
+                            <td class="px-6 py-4 font-medium text-zinc-600">Site Laborer</td>
+                            <td class="px-6 py-4">
+                                <p class="font-medium text-zinc-900">RCC Makati</p>
+                                <p class="text-[11px] text-zinc-500 mt-0.5">LACOSTE Fit-out</p>
+                            </td>
+                            <td class="px-6 py-4">
+                                <p class="font-bold text-zinc-900">7:55 AM</p>
+                                <p class="text-[11px] text-emerald-600 font-semibold mt-0.5">AM IN</p>
+                            </td>
+                            <td class="px-6 py-4 text-center">
+                                <span class="px-2.5 py-1 bg-emerald-50 text-emerald-600 rounded-md text-[10px] font-bold uppercase tracking-wider border border-emerald-100/50">On Site</span>
+                            </td>
+                        </tr>
+
+                        <!-- Worker 2 (Overtime) -->
+                        <tr class="hover:bg-zinc-50 transition-colors">
+                            <td class="px-6 py-4">
+                                <p class="font-semibold text-zinc-900">Felix Navarro</p>
+                                <p class="text-[11px] text-zinc-500 mt-0.5">ID: RLC-1102</p>
+                            </td>
+                            <td class="px-6 py-4 font-medium text-zinc-600">Warehouse Staff</td>
+                            <td class="px-6 py-4">
+                                <p class="font-medium text-zinc-900">Main Warehouse</p>
+                                <p class="text-[11px] text-zinc-500 mt-0.5">Inventory</p>
+                            </td>
+                            <td class="px-6 py-4">
+                                <p class="font-bold text-zinc-900">5:15 PM</p>
+                                <p class="text-[11px] text-orange-600 font-semibold mt-0.5">OT IN</p>
+                            </td>
+                            <td class="px-6 py-4 text-center">
+                                <span class="px-2.5 py-1 bg-orange-50 text-orange-600 rounded-md text-[10px] font-bold uppercase tracking-wider border border-orange-100/50">Overtime</span>
+                            </td>
+                        </tr>
+
+                        <!-- Worker 3 (In Transit / Driver) -->
+                        <tr class="hover:bg-zinc-50 transition-colors">
+                            <td class="px-6 py-4">
+                                <p class="font-semibold text-zinc-900">Tommy Rivera</p>
+                                <p class="text-[11px] text-zinc-500 mt-0.5">ID: RLC-1088</p>
+                            </td>
+                            <td class="px-6 py-4 font-medium text-zinc-600">Delivery Driver</td>
+                            <td class="px-6 py-4">
+                                <p class="font-medium text-zinc-900">Trinoma</p>
+                                <p class="text-[11px] text-zinc-500 mt-0.5">En Route</p>
+                            </td>
+                            <td class="px-6 py-4">
+                                <p class="font-bold text-zinc-900">1:00 PM</p>
+                                <p class="text-[11px] text-zinc-500 font-semibold mt-0.5">PM IN</p>
+                            </td>
+                            <td class="px-6 py-4 text-center">
+                                <span class="px-2.5 py-1 bg-blue-50 text-blue-600 rounded-md text-[10px] font-bold uppercase tracking-wider border border-blue-100/50">In Transit</span>
+                            </td>
+                        </tr>
+
+                        <!-- Worker 4 (Absent) -->
+                        <tr class="hover:bg-rose-50/30 transition-colors">
+                            <td class="px-6 py-4">
+                                <p class="font-semibold text-zinc-900">Daniel Corpuz</p>
+                                <p class="text-[11px] text-zinc-500 mt-0.5">ID: RLC-2105</p>
+                            </td>
+                            <td class="px-6 py-4 font-medium text-zinc-600">Site Laborer</td>
+                            <td class="px-6 py-4">
+                                <p class="font-medium text-zinc-900">RCC Makati</p>
+                                <p class="text-[11px] text-zinc-500 mt-0.5">Assigned Shift</p>
+                            </td>
+                            <td class="px-6 py-4">
+                                <p class="font-medium text-zinc-400">--:--</p>
+                                <p class="text-[11px] text-rose-500 font-semibold mt-0.5">No Punch</p>
+                            </td>
+                            <td class="px-6 py-4 text-center">
+                                <span class="px-2.5 py-1 bg-rose-50 text-rose-600 rounded-md text-[10px] font-bold uppercase tracking-wider border border-rose-100/50">Absent</span>
+                            </td>
+                        </tr>
+
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+      // Set current date in header
+      const dateOptions = { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' };
+      document.getElementById('headerDate').innerText = new Date().toLocaleDateString('en-US', dateOptions);
+
+      // Functional Time Punch Animation for the Safety Officer's Personal DTR
+      function punchTime(btnElement, type) {
+          if (btnElement.classList.contains('punched')) return;
+
+          const now = new Date();
+          const timeString = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+          btnElement.classList.add('punched');
+
+          // Clear default styling
+          btnElement.className = btnElement.className.replace('bg-zinc-50', '');
+          btnElement.className = btnElement.className.replace('bg-orange-50/50', '');
+          btnElement.className = btnElement.className.replace('text-zinc-600', '');
+          btnElement.className = btnElement.className.replace('text-zinc-400', '');
+          btnElement.className = btnElement.className.replace('text-orange-600', '');
+          btnElement.className = btnElement.className.replace('border-zinc-200', '');
+          btnElement.className = btnElement.className.replace('border-zinc-100', '');
+
+          // Apply active styling
+          if(type.includes('OT')) {
+               btnElement.classList.add('bg-orange-500', 'text-white', 'border-orange-600', 'shadow-sm');
+          } else {
+               btnElement.classList.add('bg-zinc-900', 'text-white', 'border-zinc-900', 'shadow-sm');
+          }
+
+          btnElement.innerHTML = `
+              <div class="flex flex-col items-center justify-center">
+                  <span class="text-[9px] uppercase tracking-widest opacity-70 mb-0.5">${type}</span>
+                  <span class="font-bold text-[13px] leading-tight">${timeString}</span>
+              </div>
+          `;
+      }
+  </script>
+</body>
+</html>

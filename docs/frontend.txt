@@ -1,0 +1,178 @@
+File Tree: frontend
+Generated on: 8/31/2026, 5:28:27 PM
+Root path: c:\Users\HP\RILCO SYS\frontend
+
+────────────────────────────────────────────────────────────────────────────────
+
+├── 📁 public/
+│   ├── 📁 images/
+│   │   ├── 📁 avatars/
+│   │   ├── 📁 placeholders/
+│   │   └── 🖼️ logo.png
+│   └── 📄 favicon.ico
+├── 📁 src/
+│   ├── 📁 assets/
+│   │   ├── 📁 fonts/
+│   │   ├── 📁 icons/
+│   │   └── 📁 images/
+│   ├── 📁 components/
+│   │   ├── 📁 common/
+│   │   │   ├── 📄 Badge.tsx
+│   │   │   ├── 📄 Button.tsx
+│   │   │   ├── 📄 Card.tsx
+│   │   │   ├── 📄 EmptyState.tsx
+│   │   │   ├── 📄 Input.tsx
+│   │   │   ├── 📄 LoadingSpinner.tsx
+│   │   │   ├── 📄 Modal.tsx
+│   │   │   ├── 📄 PageShell.tsx
+│   │   │   ├── 📄 Pagination.tsx
+│   │   │   ├── 📄 SearchInput.tsx
+│   │   │   ├── 📄 Select.tsx
+│   │   │   ├── 📄 Table.tsx
+│   │   │   └── 📄 ui.tsx
+│   │   ├── 📁 dashboard/
+│   │   │   ├── 📄 ActivityCard.tsx
+│   │   │   ├── 📄 AttendanceSummary.tsx
+│   │   │   ├── 📄 DashboardChart.tsx
+│   │   │   └── 📄 StatCard.tsx
+│   │   ├── 📁 employees/
+│   │   │   ├── 📄 EmployeeCard.tsx
+│   │   │   ├── 📄 EmployeeDetailsModal.tsx
+│   │   │   ├── 📄 EmployeeForm.tsx
+│   │   │   └── 📄 EmployeeTable.tsx
+│   │   ├── 📁 layout/
+│   │   │   ├── 📄 Header.tsx
+│   │   │   ├── 📄 MobileSidebar.tsx
+│   │   │   ├── 📄 PageHeader.tsx
+│   │   │   ├── 📄 Sidebar.tsx
+│   │   │   └── 📄 UserMenu.tsx
+│   │   ├── 📁 leave/
+│   │   │   ├── 📄 LeaveDetailsModal.tsx
+│   │   │   ├── 📄 LeaveRequestForm.tsx
+│   │   │   ├── 📄 LeaveStatusBadge.tsx
+│   │   │   └── 📄 LeaveTable.tsx
+│   │   ├── 📁 procedures/
+│   │   │   ├── 📄 ProcedureCard.tsx
+│   │   │   ├── 📄 ProcedureList.tsx
+│   │   │   └── 📄 ProcedureViewer.tsx
+│   │   ├── 📁 projects/
+│   │   │   ├── 📄 ProjectCard.tsx
+│   │   │   ├── 📄 ProjectForm.tsx
+│   │   │   ├── 📄 ProjectProgress.tsx
+│   │   │   └── 📄 ProjectTable.tsx
+│   │   ├── 📁 reports/
+│   │   │   ├── 📄 ExportButton.tsx
+│   │   │   ├── 📄 ReportCard.tsx
+│   │   │   ├── 📄 ReportChart.tsx
+│   │   │   └── 📄 ReportFilter.tsx
+│   │   ├── 📁 timesheet/
+│   │   │   ├── 📄 DTRCard.tsx
+│   │   │   ├── 📄 TimeEntryForm.tsx
+│   │   │   ├── 📄 TimesheetTable.tsx
+│   │   │   └── 📄 WeeklySummary.tsx
+│   │   └── 📁 trips/
+│   │       ├── 📄 TripCard.tsx
+│   │       ├── 📄 TripForm.tsx
+│   │       ├── 📄 TripStatusBadge.tsx
+│   │       └── 📄 TripTable.tsx
+│   ├── 📁 config/
+│   │   ├── 📄 index.ts
+│   │   ├── 📄 navigation.ts
+│   │   └── 📄 roles.ts
+│   ├── 📁 contexts/
+│   │   ├── 📄 AuthContext.tsx
+│   │   └── 📄 SidebarContext.tsx
+│   ├── 📁 hooks/
+│   │   ├── 📄 useAuth.ts
+│   │   ├── 📄 useDebounce.ts
+│   │   ├── 📄 useFetch.ts
+│   │   ├── 📄 useModal.ts
+│   │   └── 📄 usePagination.ts
+│   ├── 📁 layouts/
+│   │   ├── 📄 AdminLayout.tsx
+│   │   ├── 📄 AuthLayout.tsx
+│   │   ├── 📄 DriverLayout.tsx
+│   │   ├── 📄 EmployeeLayout.tsx
+│   │   ├── 📄 MainLayout.tsx
+│   │   └── 📄 PortalLayout.tsx
+│   ├── 📁 pages/
+│   │   ├── 📁 admin/
+│   │   │   ├── 📄 AdminDashboardPage.tsx
+│   │   │   ├── 📄 AdminEmployeesPage.tsx
+│   │   │   ├── 📄 AdminLeavePage.tsx
+│   │   │   ├── 📄 AdminProceduresPage.tsx
+│   │   │   ├── 📄 AdminProjectsPage.tsx
+│   │   │   ├── 📄 AdminReportsPage.tsx
+│   │   │   └── 📄 AdminTimesheetPage.tsx
+│   │   ├── 📁 auth/
+│   │   │   ├── 📄 ForgotPasswordPage.tsx
+│   │   │   ├── 📄 LoginPage.tsx
+│   │   │   └── 📄 RegisterPage.tsx
+│   │   ├── 📁 driver/
+│   │   │   ├── 📄 DriverDTRDashboardPage.tsx
+│   │   │   ├── 📄 DriverDashboardPage.tsx
+│   │   │   ├── 📄 DriverHeader.tsx
+│   │   │   ├── 📄 DriverProfilePage.tsx
+│   │   │   ├── 📄 DriverTripsPage.tsx
+│   │   │   └── 📄 DriverWeeklyDTRPage.tsx
+│   │   ├── 📁 employee/
+│   │   │   ├── 📁 office-staff/
+│   │   │   │   ├── 📄 OfficeStaffDTRPage.tsx
+│   │   │   │   ├── 📄 OfficeStaffLeavePage.tsx
+│   │   │   │   ├── 📄 OfficeStaffProceduresPage.tsx
+│   │   │   │   └── 📄 OfficeStaffProfilePage.tsx
+│   │   │   └── 📁 safety-officer/
+│   │   │       └── 📄 SafetyOfficerDashboardPage.tsx
+│   │   ├── 📄 HomePage.tsx
+│   │   ├── 📄 NotFoundPage.tsx
+│   │   └── 📄 UnauthorizedPage.tsx
+│   ├── 📁 routes/
+│   │   ├── 📄 AppRoutes.tsx
+│   │   ├── 📄 ProtectedRoute.tsx
+│   │   └── 📄 RoleRoute.tsx
+│   ├── 📁 services/
+│   │   ├── 📄 api.service.ts
+│   │   ├── 📄 auth.service.ts
+│   │   ├── 📄 employee.service.ts
+│   │   ├── 📄 leave.service.ts
+│   │   ├── 📄 procedure.service.ts
+│   │   ├── 📄 project.service.ts
+│   │   ├── 📄 report.service.ts
+│   │   ├── 📄 supabase.ts
+│   │   ├── 📄 timesheet.service.ts
+│   │   └── 📄 trip.service.ts
+│   ├── 📁 styles/
+│   │   └── 🎨 global.css
+│   ├── 📁 types/
+│   │   ├── 📄 api.types.ts
+│   │   ├── 📄 auth.types.ts
+│   │   ├── 📄 employee.types.ts
+│   │   ├── 📄 leave.types.ts
+│   │   ├── 📄 procedure.types.ts
+│   │   ├── 📄 project.types.ts
+│   │   ├── 📄 report.types.ts
+│   │   ├── 📄 timesheet.types.ts
+│   │   ├── 📄 trip.types.ts
+│   │   └── 📄 user.types.ts
+│   ├── 📁 utils/
+│   │   ├── 📄 constants.ts
+│   │   ├── 📄 date.ts
+│   │   ├── 📄 formatters.ts
+│   │   ├── 📄 roleHelpers.ts
+│   │   └── 📄 validators.ts
+│   ├── 📄 App.tsx
+│   ├── 📄 main.tsx
+│   └── 📄 vite-env.d.ts
+├── ⚙️ .env.example
+├── 🌐 index.html
+├── ⚙️ package-lock.json
+├── ⚙️ package.json
+├── 📄 postcss.config.js
+├── 📄 tailwind.config.ts
+├── ⚙️ tsconfig.app.json
+├── ⚙️ tsconfig.json
+├── ⚙️ tsconfig.node.json
+└── 📄 vite.config.ts
+
+────────────────────────────────────────────────────────────────────────────────
+Generated by FileTree Pro Extension

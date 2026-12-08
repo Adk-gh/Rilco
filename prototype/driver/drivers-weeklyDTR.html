@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RILCO Builder - Weekly DTR</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+    @supports (padding-bottom: env(safe-area-inset-bottom)) {
+        body { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+        header { padding-top: max(1rem, env(safe-area-inset-top)); }
+    }
+  </style>
+</head>
+<body class="bg-zinc-50 text-zinc-900 selection:bg-zinc-200">
+
+  <!-- Header -->
+  <header class="px-5 pt-4 pb-3 sticky top-0 z-20 bg-zinc-50/90 backdrop-blur-md border-b border-zinc-200/60">
+    <div class="flex justify-between items-center max-w-md mx-auto">
+      <h1 class="text-[17px] font-semibold tracking-tight leading-none text-zinc-900">Timesheet</h1>
+      <button title="Calendar" class="w-8 h-8 bg-zinc-900 rounded-full shadow-sm flex items-center justify-center text-white active:scale-95 transition-transform">
+        <i class="fas fa-calendar-alt text-[12px]"></i>
+      </button>
+    </div>
+  </header>
+
+  <main class="p-4 pb-20 max-w-md mx-auto space-y-6">
+
+        <!-- Weekly Total Card -->
+        <section>
+            <div class="flex justify-between items-end mb-3 px-1">
+                <h2 class="text-[11px] font-bold uppercase tracking-widest text-zinc-400">Current Week</h2>
+                <span class="text-[10px] font-semibold text-zinc-600">Jul 6 - 12</span>
+            </div>
+
+            <div class="bg-zinc-900 text-white p-5 rounded-[24px] shadow-md relative overflow-hidden">
+                <!-- decorative shape -->
+                <div class="absolute -right-8 -top-8 w-32 h-32 bg-white/5 rounded-full blur-2xl"></div>
+
+                <p class="text-[11px] font-medium text-zinc-400 uppercase tracking-widest mb-1">Total Logged</p>
+                <h3 class="text-4xl font-bold tracking-tight">42.5 <span class="text-lg text-zinc-400 font-medium">hrs</span></h3>
+
+                <div class="mt-5 grid grid-cols-2 gap-3 pt-4 border-t border-white/10">
+                    <div>
+                        <p class="text-[10px] text-zinc-400 uppercase tracking-wider mb-0.5">Regular</p>
+                        <p class="font-semibold text-[13px]">40.0 hrs</p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] text-orange-400 uppercase tracking-wider mb-0.5">Overtime</p>
+                        <p class="font-semibold text-[13px]">2.5 hrs</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Daily Breakdown -->
+        <section>
+            <h2 class="text-[11px] font-bold uppercase tracking-widest text-zinc-400 mb-3 px-1">Daily Log</h2>
+
+            <div class="bg-white rounded-[20px] shadow-sm border border-zinc-200 divide-y divide-zinc-100 overflow-hidden">
+
+                <!-- Monday -->
+                <div class="p-4 flex items-center justify-between">
+                    <div>
+                        <h3 class="font-semibold text-[13px]">Monday</h3>
+                        <p class="text-[11px] text-emerald-500 font-medium mt-0.5">8h Reg • 2.5h OT</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-[13px] font-bold text-zinc-900">10.5h</p>
+                    </div>
+                </div>
+
+                <!-- Tuesday -->
+                <div class="p-4 flex items-center justify-between">
+                    <div>
+                        <h3 class="font-semibold text-[13px]">Tuesday</h3>
+                        <p class="text-[11px] text-zinc-500 font-medium mt-0.5">8h Reg</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-[13px] font-bold text-zinc-900">8.0h</p>
+                    </div>
+                </div>
+
+                <!-- Wednesday -->
+                <div class="p-4 flex items-center justify-between">
+                    <div>
+                        <h3 class="font-semibold text-[13px]">Wednesday</h3>
+                        <p class="text-[11px] text-zinc-500 font-medium mt-0.5">8h Reg</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-[13px] font-bold text-zinc-900">8.0h</p>
+                    </div>
+                </div>
+
+                <!-- Thursday -->
+                <div class="p-4 flex items-center justify-between">
+                    <div>
+                        <h3 class="font-semibold text-[13px]">Thursday</h3>
+                        <p class="text-[11px] text-zinc-500 font-medium mt-0.5">8h Reg</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-[13px] font-bold text-zinc-900">8.0h</p>
+                    </div>
+                </div>
+
+                <!-- Friday -->
+                <div class="p-4 flex items-center justify-between">
+                    <div>
+                        <h3 class="font-semibold text-[13px]">Friday</h3>
+                        <p class="text-[11px] text-zinc-500 font-medium mt-0.5">8h Reg</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-[13px] font-bold text-zinc-900">8.0h</p>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+  </main>
+
+  <!-- Floating Nav -->
+  <nav class="fixed bottom-5 left-4 right-4 z-30">
+    <div class="bg-white/90 backdrop-blur-lg border border-zinc-200/80 shadow-lg rounded-full px-5 py-2.5 flex justify-between items-center max-w-[320px] mx-auto">
+      <a href="drivers-dashboard.html" title="Dashboard" class="flex flex-col items-center text-zinc-400 hover:text-zinc-900 transition-colors p-2">
+        <i class="fas fa-home text-[17px]"></i>
+      </a>
+      <a href="drivers-trips.html" title="Trips" class="flex flex-col items-center text-zinc-400 hover:text-zinc-900 transition-colors p-2">
+        <i class="fas fa-route text-[17px]"></i>
+      </a>
+      <a href="drivers-weeklyDTR.html" title="Weekly DTR" class="flex flex-col items-center text-zinc-900 p-2 relative">
+        <i class="fas fa-clock text-[17px]"></i>
+        <div class="absolute -bottom-1 w-1 h-1 bg-zinc-900 rounded-full"></div>
+      </a>
+      <a href="drivers-profile.html" title="Profile" class="flex flex-col items-center text-zinc-400 hover:text-zinc-900 transition-colors p-2">
+        <i class="fas fa-user text-[17px]"></i>
+      </a>
+    </div>
+  </nav>
+</body>
+</html>

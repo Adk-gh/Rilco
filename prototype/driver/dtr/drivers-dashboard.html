@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>RILCO Builder - Driver Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none; /* Prevents pull-to-refresh bounce on mobile */
+    }
+    .mono { font-family: 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums; }
+
+    /* Custom Scrollbar for minimalist look */
+    .scroll-list::-webkit-scrollbar { width: 3px; }
+    .scroll-list::-webkit-scrollbar-track { background: transparent; }
+    .scroll-list::-webkit-scrollbar-thumb { background: #e4e4e7; border-radius: 4px; }
+
+    /* Safe area for newer iPhones */
+    @supports (padding-bottom: env(safe-area-inset-bottom)) {
+        body { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+        header { padding-top: max(1rem, env(safe-area-inset-top)); }
+    }
+
+    /* Aesthetic Checkbox */
+    input[type="checkbox"] { accent-color: #18181b; width: 1.125rem; height: 1.125rem; cursor: pointer; border-radius: 4px; }
+
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(16,185,129,0.35); }
+      100% { box-shadow: 0 0 0 10px rgba(16,185,129,0); }
+    }
+    .live-ring { animation: pulseRing 1.8s ease-out infinite; }
+  </style>
+</head>
+<body class="bg-zinc-50 text-zinc-900 selection:bg-zinc-200">
+
+  <!-- Compact Mobile-Optimized Header -->
+  <header class="px-5 pt-4 pb-3 sticky top-0 z-20 bg-zinc-50/90 backdrop-blur-md border-b border-zinc-200/60">
+    <div class="flex justify-between items-center max-w-md mx-auto">
+      <div class="flex flex-col justify-center">
+        <h1 class="text-[17px] font-semibold tracking-tight leading-none text-zinc-900">Driver Portal</h1>
+        <div class="flex items-center gap-1.5 mt-1.5">
+          <div class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
+          <p class="text-[10px] text-zinc-500 font-bold uppercase tracking-wider">Juan Dela Cruz</p>
+        </div>
+      </div>
+      <a href="login.html" title="Logout" class="w-8 h-8 bg-white rounded-full shadow-sm border border-zinc-200 flex items-center justify-center text-zinc-400 hover:text-zinc-900 transition-colors">
+        <i class="fas fa-sign-out-alt text-[13px]"></i>
+      </a>
+    </div>
+  </header>
+
+  <main class="p-4 pb-20 max-w-md mx-auto space-y-5">
+
+        <!-- Trip Clock Section -->
+        <section>
+            <div class="flex justify-between items-end mb-3 px-1">
+                <h2 class="text-[11px] font-bold uppercase tracking-widest text-zinc-400">Trip Clock</h2>
+                <span class="text-[10px] font-semibold text-zinc-600 bg-white px-2.5 py-1 rounded-full shadow-sm border border-zinc-200" id="currentDate"></span>
+            </div>
+
+            <!-- Dynamic Active/Start card -->
+            <div id="activeCard"></div>
+        </section>
+
+        <!-- Today's Trip Log -->
+        <section>
+            <div class="flex justify-between items-end mb-3 px-1">
+                <h2 class="text-[11px] font-bold uppercase tracking-widest text-zinc-400">Today's Trip Log</h2>
+                <span class="text-[10px] font-semibold text-zinc-400" id="legCountLabel"></span>
+            </div>
+            <div id="legsList" class="space-y-3"></div>
+            <div id="emptyLegsState" class="hidden bg-white p-6 rounded-[20px] shadow-sm border border-dashed border-zinc-200 text-center">
+                <i class="fas fa-route text-zinc-300 text-xl mb-2"></i>
+                <p class="text-[12px] text-zinc-400 font-medium">No trips logged yet. Clock in above to start your first leg of the day.</p>
+            </div>
+        </section>
+
+        <!-- Daily Summary -->
+        <section class="bg-white p-4 rounded-[20px] shadow-sm border border-zinc-200 flex items-center justify-between">
+            <div>
+                <p class="text-[10px] font-bold uppercase tracking-widest text-zinc-400">Today's Total</p>
+                <p class="mt-1">
+                  <span id="totalRegHrs" class="font-bold text-zinc-900 text-lg mono">0.0</span>
+                  <span class="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest ml-1">Reg Hrs</span>
+                </p>
+            </div>
+            <div id="totalOtWrap" class="text-right hidden">
+                <p class="text-[10px] font-bold uppercase tracking-widest text-orange-400">Overtime</p>
+                <p class="mt-1"><span id="totalOtHrs" class="font-bold text-orange-600 text-lg mono">0.0</span></p>
+            </div>
+        </section>
+
+        <!-- Submit Button -->
+        <button type="button" id="submitBtn" onclick="submitDTR(this)" class="w-full bg-zinc-900 text-white text-[15px] font-semibold py-3.5 rounded-xl shadow-md shadow-zinc-900/10 active:scale-95 transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed">
+            Submit Daily Record
+        </button>
+        <p id="submitHint" class="hidden text-[11px] text-center text-rose-500 font-medium -mt-3">Clock out of your active trip before submitting.</p>
+
+  </main>
+
+  <!-- Floating Minimal Navigation (Compact) -->
+  <nav class="fixed bottom-5 left-4 right-4 z-30">
+    <div class="bg-white/90 backdrop-blur-lg border border-zinc-200/80 shadow-lg rounded-full px-5 py-2.5 flex justify-between items-center max-w-[320px] mx-auto">
+      <a href="drivers-dashboard.html" title="Dashboard" class="flex flex-col items-center text-zinc-900 p-2 relative">
+        <i class="fas fa-home text-[17px]"></i>
+        <div class="absolute -bottom-1 w-1 h-1 bg-zinc-900 rounded-full"></div>
+      </a>
+      <a href="drivers-trips.html" title="My Trips" class="flex flex-col items-center text-zinc-400 hover:text-zinc-900 transition-colors p-2">
+        <i class="fas fa-route text-[17px]"></i>
+      </a>
+      <a href="drivers-weeklyDTR.html" title="Weekly DTR" class="flex flex-col items-center text-zinc-400 hover:text-zinc-900 transition-colors p-2">
+        <i class="fas fa-clock text-[17px]"></i>
+      </a>
+      <a href="drivers-profile.html" title="Profile" class="flex flex-col items-center text-zinc-400 hover:text-zinc-900 transition-colors p-2">
+        <i class="fas fa-user text-[17px]"></i>
+      </a>
+    </div>
+  </nav>
+
+<script>
+(function(){
+
+  // ---------- Sample reference data (swap for real API/Supabase query) ----------
+  const PROJECTS = ['ANNE KLEIN', 'CALVIN KLEIN', 'LACOSTE', 'MARC JACOBS', 'WAREHOUSE'];
+  const LOCATIONS = ['TRINOMA', 'MALL OF ASIA', 'RCC MAKATI', 'UPTOWN TAGUIG', 'NEWPORT PASAY'];
+
+  // ---------- State ----------
+  // Each completed leg: { id, project, location, timeIn: Date, timeOut: Date, isOT, notes }
+  // activeLeg mirrors a leg but has no timeOut yet.
+  let legs = [
+    // Seeded demo leg so the log doesn't look empty on first load
+    { id: 'l1', project: 'ANNE KLEIN', location: 'TRINOMA', timeIn: atToday(8,2), timeOut: atToday(11,58), isOT: false, notes: 'AM pickup + delivery' }
+  ];
+  let activeLeg = null;
+  let editingLegId = null;
+  let tickHandle = null;
+
+  function atToday(h, m){ const d = new Date(); d.setHours(h, m, 0, 0); return d; }
+  function fmtTime(d){ return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+  function hoursBetween(a, b){ return Math.max(0, (b - a) / 3600000); }
+  function uid(){ return 'l' + Math.random().toString(36).slice(2, 9); }
+
+  // ---------- Date header ----------
+  const dateOptions = { month: 'short', day: 'numeric', year: 'numeric' };
+  document.getElementById('currentDate').innerText = new Date().toLocaleDateString('en-US', dateOptions);
+
+  // ================= Active / Start Card =================
+  function renderActiveCard(){
+    const el = document.getElementById('activeCard');
+    if(activeLeg){
+      const elapsedHrs = hoursBetween(activeLeg.timeIn, new Date());
+      el.innerHTML = `
+        <div class="bg-white p-4 rounded-[20px] shadow-sm border ${activeLeg.isOT ? 'border-orange-200' : 'border-zinc-200'} space-y-4">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <div class="relative w-2.5 h-2.5">
+                <div class="absolute inset-0 rounded-full ${activeLeg.isOT ? 'bg-orange-500' : 'bg-emerald-500'}"></div>
+                <div class="absolute inset-0 rounded-full ${activeLeg.isOT ? 'bg-orange-500' : 'bg-emerald-500'} live-ring"></div>
+              </div>
+              <span class="text-[10px] font-bold uppercase tracking-widest ${activeLeg.isOT ? 'text-orange-500' : 'text-emerald-600'}">${activeLeg.isOT ? 'Overtime In Progress' : 'Trip In Progress'}</span>
+            </div>
+            <span id="liveElapsed" class="text-[13px] font-bold mono ${activeLeg.isOT ? 'text-orange-600' : 'text-zinc-900'}">${elapsedHrs.toFixed(2)} hrs</span>
+          </div>
+
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <p class="font-bold text-[15px] text-zinc-900 truncate">${activeLeg.project}</p>
+              <p class="text-[12px] text-zinc-500 font-medium truncate">${activeLeg.location}</p>
+              <p class="text-[11px] text-zinc-400 mt-1">Clocked in at <span class="font-semibold text-zinc-600">${fmtTime(activeLeg.timeIn)}</span></p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <button onclick="switchLeg()" class="w-full bg-zinc-50 text-zinc-700 p-3 rounded-xl border border-zinc-200 hover:border-zinc-300 transition-all active:scale-95 font-semibold text-[13px] flex items-center justify-center gap-2">
+              <i class="fas fa-right-left text-[11px]"></i> Switch Site
+            </button>
+            <button onclick="clockOut()" class="w-full bg-zinc-900 text-white p-3 rounded-xl transition-all active:scale-95 font-semibold text-[13px] flex items-center justify-center gap-2">
+              <i class="fas fa-stop text-[11px]"></i> Clock Out
+            </button>
+          </div>
+        </div>`;
+      if(!tickHandle) tickHandle = setInterval(() => {
+        const span = document.getElementById('liveElapsed');
+        if(span && activeLeg) span.textContent = hoursBetween(activeLeg.timeIn, new Date()).toFixed(2) + ' hrs';
+      }, 1000);
+    } else {
+      if(tickHandle){ clearInterval(tickHandle); tickHandle = null; }
+      el.innerHTML = `
+        <div class="bg-white p-4 rounded-[20px] shadow-sm border border-zinc-200 space-y-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-zinc-500 mb-1.5 uppercase tracking-wide">Project</label>
+              <select id="startProject" class="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-[13px] font-medium rounded-lg p-3 focus:ring-2 focus:ring-zinc-900 outline-none">
+                ${PROJECTS.map(p => `<option value="${p}">${p}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-zinc-500 mb-1.5 uppercase tracking-wide">Location</label>
+              <select id="startLocation" class="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-[13px] font-medium rounded-lg p-3 focus:ring-2 focus:ring-zinc-900 outline-none">
+                ${LOCATIONS.map(l => `<option value="${l}">${l}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <label class="flex items-center gap-2.5 cursor-pointer select-none">
+            <input type="checkbox" id="startIsOT">
+            <span class="text-[12px] font-semibold text-zinc-600">Mark this trip as overtime</span>
+          </label>
+          <button onclick="clockIn()" class="w-full bg-zinc-900 text-white text-[14px] font-semibold py-3.5 rounded-xl shadow-md shadow-zinc-900/10 active:scale-95 transition-all flex items-center justify-center gap-2">
+            <i class="fas fa-play text-[12px]"></i> Clock In
+          </button>
+        </div>`;
+    }
+  }
+
+  window.clockIn = function(){
+    const project = document.getElementById('startProject').value;
+    const location = document.getElementById('startLocation').value;
+    const isOT = document.getElementById('startIsOT').checked;
+    activeLeg = { id: uid(), project, location, timeIn: new Date(), timeOut: null, isOT, notes: '' };
+    renderActiveCard();
+  };
+
+  window.switchLeg = function(){
+    if(!activeLeg) return;
+    legs.push({ ...activeLeg, timeOut: new Date() });
+    activeLeg = null;
+    renderActiveCard();
+    renderLegs();
+    renderSummary();
+    // Immediately surface the start form so the driver picks the next site
+    document.getElementById('activeCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  window.clockOut = function(){
+    if(!activeLeg) return;
+    legs.push({ ...activeLeg, timeOut: new Date() });
+    activeLeg = null;
+    renderActiveCard();
+    renderLegs();
+    renderSummary();
+  };
+
+  // ================= Trip Log List =================
+  function legRow(leg){
+    const hrs = hoursBetween(leg.timeIn, leg.timeOut);
+    if(editingLegId === leg.id){
+      return `
+        <div class="bg-zinc-50/70 p-4 rounded-[18px] border border-zinc-300 space-y-3" data-leg="${leg.id}">
+          <div class="grid grid-cols-2 gap-3">
+            <select data-edit-field="project" class="w-full bg-white border border-zinc-300 text-zinc-900 text-[12px] font-medium rounded-lg p-2.5 focus:ring-2 focus:ring-zinc-900 outline-none">
+              ${PROJECTS.map(p => `<option value="${p}" ${p===leg.project?'selected':''}>${p}</option>`).join('')}
+            </select>
+            <select data-edit-field="location" class="w-full bg-white border border-zinc-300 text-zinc-900 text-[12px] font-medium rounded-lg p-2.5 focus:ring-2 focus:ring-zinc-900 outline-none">
+              ${LOCATIONS.map(l => `<option value="${l}" ${l===leg.location?'selected':''}>${l}</option>`).join('')}
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[10px] font-semibold text-zinc-500 mb-1 uppercase tracking-wide">Time In</label>
+              <input type="time" data-edit-field="timeIn" value="${toTimeInput(leg.timeIn)}" class="w-full bg-white border border-zinc-300 text-zinc-900 rounded-lg px-2 py-2 text-[12px] focus:ring-2 focus:ring-zinc-900 outline-none">
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-zinc-500 mb-1 uppercase tracking-wide">Time Out</label>
+              <input type="time" data-edit-field="timeOut" value="${toTimeInput(leg.timeOut)}" class="w-full bg-white border border-zinc-300 text-zinc-900 rounded-lg px-2 py-2 text-[12px] focus:ring-2 focus:ring-zinc-900 outline-none">
+            </div>
+          </div>
+          <label class="flex items-center gap-2.5 cursor-pointer select-none">
+            <input type="checkbox" data-edit-field="isOT" ${leg.isOT ? 'checked' : ''}>
+            <span class="text-[12px] font-semibold text-zinc-600">Overtime</span>
+          </label>
+          <textarea data-edit-field="notes" rows="2" placeholder="Add remarks..." class="block w-full text-[12px] text-zinc-900 bg-white rounded-lg border border-zinc-300 p-2.5 focus:ring-2 focus:ring-zinc-900 outline-none resize-none">${leg.notes || ''}</textarea>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="cancelEdit()" class="w-full bg-white border border-zinc-200 text-zinc-600 rounded-lg px-3 py-2 text-[12px] font-bold shadow-sm hover:bg-zinc-50 transition-colors">Cancel</button>
+            <button onclick="saveEdit('${leg.id}')" class="w-full bg-zinc-900 text-white rounded-lg px-3 py-2 text-[12px] font-bold shadow-sm hover:bg-zinc-800 transition-colors">Save</button>
+          </div>
+        </div>`;
+    }
+    return `
+      <div class="bg-white p-4 rounded-[18px] shadow-sm border border-zinc-200 flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <p class="font-bold text-[13px] text-zinc-900 truncate">${leg.project}</p>
+            ${leg.isOT ? `<span class="text-[9px] font-bold uppercase tracking-widest text-orange-600 bg-orange-50 px-1.5 py-0.5 rounded-full">OT</span>` : ''}
+          </div>
+          <p class="text-[11px] text-zinc-500 font-medium truncate">${leg.location}</p>
+          <p class="text-[11px] text-zinc-400 mt-1 mono">${fmtTime(leg.timeIn)} \u2013 ${fmtTime(leg.timeOut)}</p>
+          ${leg.notes ? `<p class="text-[11px] text-zinc-400 mt-1 italic truncate">${leg.notes}</p>` : ''}
+        </div>
+        <div class="flex flex-col items-end gap-2 shrink-0">
+          <span class="font-bold ${leg.isOT ? 'text-orange-600' : 'text-zinc-900'} text-[13px] mono">${hrs.toFixed(2)}</span>
+          <div class="flex gap-1.5">
+            <button onclick="startEdit('${leg.id}')" title="Edit" class="w-7 h-7 rounded-lg bg-zinc-100 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900 transition-colors"><i class="fas fa-pen text-[10px]"></i></button>
+            <button onclick="deleteLeg('${leg.id}')" title="Delete" class="w-7 h-7 rounded-lg bg-zinc-100 text-zinc-500 hover:bg-rose-100 hover:text-rose-600 transition-colors"><i class="fas fa-trash text-[10px]"></i></button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function toTimeInput(d){ return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }
+
+  function renderLegs(){
+    const listEl = document.getElementById('legsList');
+    const sorted = [...legs].sort((a,b) => a.timeIn - b.timeIn);
+    listEl.innerHTML = sorted.map(legRow).join('');
+    document.getElementById('emptyLegsState').classList.toggle('hidden', legs.length > 0);
+    document.getElementById('legCountLabel').textContent = legs.length ? (legs.length + ' leg' + (legs.length===1?'':'s')) : '';
+  }
+
+  window.startEdit = function(id){ editingLegId = id; renderLegs(); };
+  window.cancelEdit = function(){ editingLegId = null; renderLegs(); };
+
+  window.saveEdit = function(id){
+    const row = document.querySelector(`[data-leg="${id}"]`);
+    const leg = legs.find(l => l.id === id);
+    if(!leg || !row) return;
+    const project = row.querySelector('[data-edit-field="project"]').value;
+    const location = row.querySelector('[data-edit-field="location"]').value;
+    const timeInVal = row.querySelector('[data-edit-field="timeIn"]').value;
+    const timeOutVal = row.querySelector('[data-edit-field="timeOut"]').value;
+    const isOT = row.querySelector('[data-edit-field="isOT"]').checked;
+    const notes = row.querySelector('[data-edit-field="notes"]').value;
+
+    const base = new Date(leg.timeIn);
+    const [inH, inM] = timeInVal.split(':').map(Number);
+    const [outH, outM] = timeOutVal.split(':').map(Number);
+    const newIn = new Date(base); newIn.setHours(inH, inM, 0, 0);
+    const newOut = new Date(base); newOut.setHours(outH, outM, 0, 0);
+
+    leg.project = project; leg.location = location; leg.isOT = isOT; leg.notes = notes;
+    leg.timeIn = newIn; leg.timeOut = newOut;
+
+    editingLegId = null;
+    renderLegs();
+    renderSummary();
+  };
+
+  window.deleteLeg = function(id){
+    legs = legs.filter(l => l.id !== id);
+    if(editingLegId === id) editingLegId = null;
+    renderLegs();
+    renderSummary();
+  };
+
+  // ================= Summary =================
+  function renderSummary(){
+    let reg = 0, ot = 0;
+    legs.forEach(l => {
+      const h = hoursBetween(l.timeIn, l.timeOut);
+      if(l.isOT) ot += h; else reg += h;
+    });
+    document.getElementById('totalRegHrs').textContent = reg.toFixed(1);
+    document.getElementById('totalOtWrap').classList.toggle('hidden', ot <= 0);
+    document.getElementById('totalOtHrs').textContent = '+' + ot.toFixed(1);
+  }
+
+  // ================= Submit =================
+  window.submitDTR = function(btn){
+    if(btn.classList.contains('submitted')) return;
+    if(activeLeg){
+      document.getElementById('submitHint').classList.remove('hidden');
+      document.getElementById('activeCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    document.getElementById('submitHint').classList.add('hidden');
+
+    const originalText = btn.innerHTML;
+    btn.innerHTML = `<i class="fas fa-spinner fa-spin text-sm"></i> Submitting...`;
+    btn.classList.add('opacity-80', 'cursor-not-allowed');
+
+    setTimeout(() => {
+        btn.innerHTML = `<i class="fas fa-check text-sm"></i> Record Submitted`;
+        btn.classList.replace('bg-zinc-900', 'bg-emerald-500');
+        btn.classList.replace('shadow-zinc-900/10', 'shadow-emerald-500/20');
+        btn.classList.add('submitted');
+
+        setTimeout(() => {
+            btn.innerHTML = originalText;
+            btn.classList.replace('bg-emerald-500', 'bg-zinc-900');
+            btn.classList.replace('shadow-emerald-500/20', 'shadow-zinc-900/10');
+            btn.classList.remove('opacity-80', 'cursor-not-allowed', 'submitted');
+        }, 2000);
+    }, 800);
+  };
+
+  // ---------- Initial render ----------
+  renderActiveCard();
+  renderLegs();
+  renderSummary();
+
+})();
+</script>
+</body>
+</html>

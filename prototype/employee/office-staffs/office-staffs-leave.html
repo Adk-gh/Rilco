@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RILCO Builder - Leave Application</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #e4e4e7; border-radius: 10px; }
+
+    /* Custom Radio Buttons for Leave Type */
+    .leave-radio:checked + label {
+        border-color: #18181b;
+        background-color: #fafafa;
+        color: #18181b;
+    }
+  </style>
+</head>
+<body class="bg-zinc-50 text-zinc-900 selection:bg-zinc-200">
+  <div class="flex h-screen overflow-hidden">
+
+    <!-- Employee Sidebar -->
+    <aside class="w-64 bg-white border-r border-zinc-200 flex flex-col z-20 shrink-0">
+      <div class="p-6 border-b border-zinc-100">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 bg-zinc-900 rounded-xl flex items-center justify-center shadow-sm">
+            <i class="fas fa-building text-white text-sm"></i>
+          </div>
+          <div>
+            <h1 class="font-bold text-[15px] tracking-tight text-zinc-900 leading-tight">RILCO Builder</h1>
+            <p class="text-[11px] font-medium text-zinc-500 uppercase tracking-widest">Employee Portal</p>
+          </div>
+        </div>
+      </div>
+
+      <nav class="flex-1 px-3 py-6 space-y-1 overflow-y-auto">
+        <a href="office-staffs-DTR.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 font-medium transition-colors">
+          <i class="fas fa-clock w-5 text-center"></i>
+          <span class="text-[13px]">My DTR</span>
+        </a>
+        <a href="office-staffs-leave.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 font-medium transition-colors">
+          <i class="fas fa-calendar-minus w-5 text-center"></i>
+          <span class="text-[13px]">Leave Application</span>
+        </a>
+        <a href="office-staffs-procedures.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-zinc-100 text-zinc-900 font-semibold transition-colors">
+          <i class="fas fa-file-alt w-5 text-center text-zinc-700"></i>
+          <span class="text-[13px]">Company Procedures</span>
+        </a>
+      </nav>
+
+      <div class="p-4 border-t border-zinc-100">
+       <a href="office-staffs-profile.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 font-medium transition-colors mb-1">
+          <i class="fas fa-user-circle w-5 text-center"></i>
+          <span class="text-[13px]">My Profile</span>
+        </a>
+        <a href="C:\Users\HP\RILCO SYS\prototype\admin\login.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-red-600 hover:bg-red-50 font-medium transition-colors">
+          <i class="fas fa-sign-out-alt w-5 text-center"></i>
+          <span class="text-[13px]">Logout</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col min-w-0 overflow-hidden relative">
+      <header class="bg-zinc-50/80 backdrop-blur-md border-b border-zinc-200/60 px-8 py-5 flex justify-between items-center sticky top-0 z-10">
+        <div>
+          <h2 class="text-xl font-bold tracking-tight text-zinc-900">Leave Application</h2>
+          <p class="text-[13px] text-zinc-500 mt-0.5">Request time off and view your balances</p>
+        </div>
+        <div class="flex items-center gap-5">
+            <div class="flex items-center gap-3 pl-5 border-l border-zinc-200">
+              <div class="w-10 h-10 bg-blue-100 text-blue-700 border border-blue-200 rounded-full flex items-center justify-center font-bold tracking-wider text-sm shadow-sm">
+                OS
+              </div>
+              <div class="hidden md:block">
+                <p class="text-[13px] font-semibold text-zinc-900 leading-tight">Olivia Staff</p>
+                <p class="text-[11px] text-zinc-500 uppercase tracking-widest font-medium mt-0.5">Office / Regular</p>
+              </div>
+            </div>
+        </div>
+      </header>
+
+      <div class="flex-1 overflow-y-auto p-8 max-w-6xl mx-auto w-full">
+
+        <!-- Leave Balances -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+            <div class="bg-white rounded-[20px] shadow-sm border border-zinc-200 p-5">
+                <p class="text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-1">Service Incentive Leave (SIL)</p>
+                <p class="text-3xl font-bold tracking-tight text-zinc-900">5 <span class="text-sm font-medium text-zinc-400">days</span></p>
+            </div>
+            <div class="bg-white rounded-[20px] shadow-sm border border-zinc-200 p-5">
+                <p class="text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-1">Vacation Leave</p>
+                <p class="text-3xl font-bold tracking-tight text-zinc-900">5 <span class="text-sm font-medium text-zinc-400">days</span></p>
+            </div>
+            <div class="bg-white rounded-[20px] shadow-sm border border-zinc-200 p-5">
+                <p class="text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-1">Sick Leave</p>
+                <p class="text-3xl font-bold tracking-tight text-zinc-900">3 <span class="text-sm font-medium text-zinc-400">days</span></p>
+            </div>
+            <div class="bg-white rounded-[20px] shadow-sm border border-zinc-200 p-5">
+                <p class="text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-1">Emergency</p>
+                <p class="text-3xl font-bold tracking-tight text-zinc-900">3 <span class="text-sm font-medium text-zinc-400">days</span></p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <!-- Leave Form -->
+            <div class="lg:col-span-7 bg-white rounded-[24px] shadow-sm border border-zinc-200 p-6 h-fit">
+                <h3 class="text-[14px] font-bold text-zinc-900 uppercase tracking-wide mb-6">New Request</h3>
+
+                <div class="space-y-6">
+                    <div>
+                        <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-widest mb-3">Leave Type</label>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                            <div class="relative">
+                                <input type="radio" name="leave_type" id="type_sil" class="leave-radio hidden" checked>
+                                <label for="type_sil" class="block cursor-pointer text-center p-3 rounded-xl border border-zinc-200 text-zinc-500 font-semibold text-[13px] hover:bg-zinc-50 transition-colors">SIL</label>
+                            </div>
+                            <div class="relative">
+                                <input type="radio" name="leave_type" id="type_vacation" class="leave-radio hidden">
+                                <label for="type_vacation" class="block cursor-pointer text-center p-3 rounded-xl border border-zinc-200 text-zinc-500 font-semibold text-[13px] hover:bg-zinc-50 transition-colors">Vacation</label>
+                            </div>
+                            <div class="relative">
+                                <input type="radio" name="leave_type" id="type_sick" class="leave-radio hidden">
+                                <label for="type_sick" class="block cursor-pointer text-center p-3 rounded-xl border border-zinc-200 text-zinc-500 font-semibold text-[13px] hover:bg-zinc-50 transition-colors">Sick Leave</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-widest mb-1.5">Start Date</label>
+                            <input title="Start Date" type="date" class="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-[13px] font-medium rounded-xl p-2.5 focus:ring-2 focus:ring-zinc-900 outline-none transition-all">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-widest mb-1.5">End Date</label>
+                            <input title="End Date" type="date" class="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-[13px] font-medium rounded-xl p-2.5 focus:ring-2 focus:ring-zinc-900 outline-none transition-all">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-widest mb-1.5">Reason</label>
+                        <textarea rows="3" class="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-[13px] font-medium rounded-xl p-3 focus:ring-2 focus:ring-zinc-900 outline-none transition-all resize-none placeholder:text-zinc-400" placeholder="Provide details for your request..."></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-bold text-zinc-500 uppercase tracking-widest mb-1.5">Attachments (Optional)</label>
+                        <div class="w-full bg-zinc-50 border border-dashed border-zinc-300 rounded-xl p-6 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-zinc-100 transition-colors">
+                            <i class="fas fa-cloud-upload-alt text-zinc-400 text-xl mb-2"></i>
+                            <p class="text-[13px] font-semibold text-zinc-700">Click to upload medical certificate</p>
+                            <p class="text-[11px] text-zinc-400 mt-1">PDF, JPG, PNG up to 5MB</p>
+                        </div>
+                    </div>
+
+                    <button onclick="submitFormBtn(this)" class="w-full bg-zinc-900 text-white font-semibold py-3.5 rounded-xl shadow-md shadow-zinc-900/10 hover:bg-zinc-800 active:scale-95 transition-all duration-200">
+                        Submit Leave Application
+                    </button>
+                </div>
+            </div>
+
+            <!-- History -->
+            <div class="lg:col-span-5 bg-white rounded-[24px] shadow-sm border border-zinc-200 p-6 h-fit">
+                <h3 class="text-[14px] font-bold text-zinc-900 uppercase tracking-wide mb-6">Recent Requests</h3>
+
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between p-4 bg-zinc-50 border border-zinc-100 rounded-2xl">
+                        <div>
+                            <p class="text-[13px] font-semibold text-zinc-900">Vacation Leave</p>
+                            <p class="text-[11px] font-medium text-zinc-500 mt-0.5">Jun 10 - Jun 12, 2026 (3 Days)</p>
+                        </div>
+                        <span class="px-2.5 py-1 bg-emerald-50 text-emerald-600 rounded-md text-[10px] font-bold uppercase tracking-wider border border-emerald-100/50">Approved</span>
+                    </div>
+
+                    <div class="flex items-center justify-between p-4 bg-zinc-50 border border-zinc-100 rounded-2xl">
+                        <div>
+                            <p class="text-[13px] font-semibold text-zinc-900">Sick Leave</p>
+                            <p class="text-[11px] font-medium text-zinc-500 mt-0.5">May 5, 2026 (1 Day)</p>
+                        </div>
+                        <span class="px-2.5 py-1 bg-emerald-50 text-emerald-600 rounded-md text-[10px] font-bold uppercase tracking-wider border border-emerald-100/50">Approved</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+      function submitFormBtn(btn) {
+          if (btn.classList.contains('processing')) return;
+          const originalText = btn.innerHTML;
+          btn.classList.add('processing');
+          btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting...';
+
+          setTimeout(() => {
+              btn.innerHTML = '<i class="fas fa-check"></i> Request Sent';
+              btn.classList.replace('bg-zinc-900', 'bg-emerald-600');
+
+              setTimeout(() => {
+                  btn.innerHTML = originalText;
+                  btn.classList.replace('bg-emerald-600', 'bg-zinc-900');
+                  btn.classList.remove('processing');
+
+                  // Clear form
+                  const inputs = document.querySelectorAll('input[type="date"]');
+                  inputs.forEach(input => input.value = '');
+                  document.querySelector('textarea').value = '';
+              }, 1500);
+          }, 800);
+      }
+  </script>
+</body>
+</html>

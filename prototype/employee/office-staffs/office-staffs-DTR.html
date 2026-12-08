@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RILCO Builder - My Attendance</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #e4e4e7; border-radius: 10px; }
+  </style>
+</head>
+<body class="bg-zinc-50 text-zinc-900 selection:bg-zinc-200">
+  <div class="flex h-screen overflow-hidden">
+
+    <!-- Employee Sidebar -->
+    <aside class="w-64 bg-white border-r border-zinc-200 flex flex-col z-20 shrink-0">
+      <div class="p-6 border-b border-zinc-100">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 bg-zinc-900 rounded-xl flex items-center justify-center shadow-sm">
+            <i class="fas fa-building text-white text-sm"></i>
+          </div>
+          <div>
+            <h1 class="font-bold text-[15px] tracking-tight text-zinc-900 leading-tight">RILCO Builder</h1>
+            <p class="text-[11px] font-medium text-zinc-500 uppercase tracking-widest">Employee Portal</p>
+          </div>
+        </div>
+      </div>
+
+      <nav class="flex-1 px-3 py-6 space-y-1 overflow-y-auto">
+        <a href="office-staffs-DTR.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 font-medium transition-colors">
+          <i class="fas fa-clock w-5 text-center"></i>
+          <span class="text-[13px]">My DTR</span>
+        </a>
+        <a href="office-staffs-leave.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 font-medium transition-colors">
+          <i class="fas fa-calendar-minus w-5 text-center"></i>
+          <span class="text-[13px]">Leave Application</span>
+        </a>
+        <a href="office-staffs-procedures.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-zinc-100 text-zinc-900 font-semibold transition-colors">
+          <i class="fas fa-file-alt w-5 text-center text-zinc-700"></i>
+          <span class="text-[13px]">Company Procedures</span>
+        </a>
+      </nav>
+
+      <div class="p-4 border-t border-zinc-100">
+        <a href="office-staffs-profile.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 font-medium transition-colors mb-1">
+          <i class="fas fa-user-circle w-5 text-center"></i>
+          <span class="text-[13px]">My Profile</span>
+        </a>
+        <a href="C:\Users\HP\RILCO SYS\prototype\admin\login.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-red-600 hover:bg-red-50 font-medium transition-colors">
+          <i class="fas fa-sign-out-alt w-5 text-center"></i>
+          <span class="text-[13px]">Logout</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col min-w-0 overflow-hidden relative">
+      <header class="bg-zinc-50/80 backdrop-blur-md border-b border-zinc-200/60 px-8 py-5 flex justify-between items-center sticky top-0 z-10">
+        <div>
+          <h2 class="text-xl font-bold tracking-tight text-zinc-900">Daily Time Record</h2>
+          <p class="text-[13px] text-zinc-500 mt-0.5" id="headerDate"></p>
+        </div>
+        <div class="flex items-center gap-5">
+            <div class="flex items-center gap-3 pl-5 border-l border-zinc-200">
+              <div class="w-10 h-10 bg-blue-100 text-blue-700 border border-blue-200 rounded-full flex items-center justify-center font-bold tracking-wider text-sm shadow-sm">
+                OS
+              </div>
+              <div class="hidden md:block">
+                <p class="text-[13px] font-semibold text-zinc-900 leading-tight">Olivia Staff</p>
+                <p class="text-[11px] text-zinc-500 uppercase tracking-widest font-medium mt-0.5">Office / Regular</p>
+              </div>
+            </div>
+        </div>
+      </header>
+
+      <div class="flex-1 overflow-y-auto p-8 max-w-6xl mx-auto w-full">
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+
+            <!-- Left Column: Time Clock -->
+            <div class="lg:col-span-5 space-y-6">
+
+                <!-- Time Clock Interface -->
+                <div class="bg-white rounded-[24px] shadow-sm border border-zinc-200 p-6">
+                    <div class="flex justify-between items-center mb-6 border-b border-zinc-100 pb-4">
+                        <h3 class="text-[14px] font-bold text-zinc-900 uppercase tracking-wide">Time Clock</h3>
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                            <span class="text-[12px] font-semibold text-zinc-500 uppercase tracking-widest">Active</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-2 gap-4">
+                            <!-- AM Shift -->
+                            <button onclick="punchTime(this, 'AM IN')" class="punch-btn relative w-full bg-zinc-50 text-zinc-600 p-5 rounded-2xl border border-zinc-200 hover:border-zinc-300 transition-all duration-200 active:scale-95 flex flex-col items-center justify-center overflow-hidden">
+                                <span class="font-semibold tracking-wide text-[13px]">AM IN</span>
+                            </button>
+                            <button onclick="punchTime(this, 'AM OUT')" class="punch-btn relative w-full bg-zinc-50 text-zinc-600 p-5 rounded-2xl border border-zinc-200 hover:border-zinc-300 transition-all duration-200 active:scale-95 flex flex-col items-center justify-center overflow-hidden">
+                                <span class="font-semibold tracking-wide text-[13px]">AM OUT</span>
+                            </button>
+                            <!-- PM Shift -->
+                            <button onclick="punchTime(this, 'PM IN')" class="punch-btn relative w-full bg-zinc-50 text-zinc-600 p-5 rounded-2xl border border-zinc-200 hover:border-zinc-300 transition-all duration-200 active:scale-95 flex flex-col items-center justify-center overflow-hidden">
+                                <span class="font-semibold tracking-wide text-[13px]">PM IN</span>
+                            </button>
+                            <button onclick="punchTime(this, 'PM OUT')" class="punch-btn relative w-full bg-zinc-50 text-zinc-600 p-5 rounded-2xl border border-zinc-200 hover:border-zinc-300 transition-all duration-200 active:scale-95 flex flex-col items-center justify-center overflow-hidden">
+                                <span class="font-semibold tracking-wide text-[13px]">PM OUT</span>
+                            </button>
+                        </div>
+
+                        <div class="pt-4 border-t border-zinc-100 grid grid-cols-2 gap-4">
+                            <!-- Overtime -->
+                            <button onclick="punchTime(this, 'OT IN')" class="punch-btn relative w-full bg-orange-50/50 text-orange-600 p-4 rounded-2xl border border-orange-100 hover:bg-orange-50 transition-all duration-200 active:scale-95 flex flex-col items-center justify-center">
+                                <span class="font-semibold tracking-wide text-[13px]">OT IN</span>
+                            </button>
+                            <button onclick="punchTime(this, 'OT OUT')" class="punch-btn relative w-full bg-zinc-50 text-zinc-400 p-4 rounded-2xl border border-zinc-100 transition-all duration-200 active:scale-95 flex flex-col items-center justify-center">
+                                <span class="font-semibold tracking-wide text-[13px]">OT OUT</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Today's Summary Card -->
+                <div class="bg-zinc-900 text-white rounded-[24px] shadow-sm p-6 relative overflow-hidden">
+                    <div class="absolute -right-8 -top-8 w-32 h-32 bg-white/5 rounded-full blur-2xl"></div>
+                    <h3 class="text-[11px] font-bold uppercase tracking-widest text-zinc-400 mb-4">Today's Total</h3>
+
+                    <div class="flex items-end gap-2">
+                        <span class="text-4xl font-bold tracking-tight">8.0</span>
+                        <span class="text-[13px] text-zinc-400 font-medium mb-1">Hours</span>
+                    </div>
+
+                    <div class="mt-6 flex gap-6">
+                        <div>
+                            <p class="text-[10px] uppercase font-bold text-zinc-500 tracking-widest mb-1">Regular</p>
+                            <p class="font-medium text-[14px]">8.0 hrs</p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] uppercase font-bold text-orange-500/80 tracking-widest mb-1">Overtime</p>
+                            <p class="font-medium text-[14px] text-orange-400">0.0 hrs</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Right Column: Weekly Overview -->
+            <div class="lg:col-span-7">
+                <div class="bg-white rounded-[24px] shadow-sm border border-zinc-200 overflow-hidden h-full flex flex-col">
+                    <div class="p-6 border-b border-zinc-100 flex justify-between items-center">
+                        <h3 class="text-[14px] font-bold text-zinc-900 uppercase tracking-wide">Weekly Overview</h3>
+                        <span class="text-[12px] font-semibold text-zinc-500 bg-zinc-50 px-3 py-1.5 rounded-lg border border-zinc-200">Jul 6 - Jul 12</span>
+                    </div>
+
+                    <div class="flex-1 overflow-x-auto">
+                        <table class="w-full text-left border-collapse min-w-[500px]">
+                            <thead class="bg-zinc-50/50">
+                                <tr class="text-[10px] uppercase tracking-widest text-zinc-500 border-b border-zinc-200">
+                                    <th class="px-6 py-4 font-semibold">Day</th>
+                                    <th class="px-6 py-4 font-semibold">Time In</th>
+                                    <th class="px-6 py-4 font-semibold">Time Out</th>
+                                    <th class="px-6 py-4 font-semibold text-center">OT Hrs</th>
+                                    <th class="px-6 py-4 font-semibold text-right">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody class="text-[13px] text-zinc-700 divide-y divide-zinc-100">
+                                <tr class="hover:bg-zinc-50 transition-colors">
+                                    <td class="px-6 py-4 font-semibold text-zinc-900">Mon, Jul 6</td>
+                                    <td class="px-6 py-4 font-medium text-zinc-600">8:00 AM</td>
+                                    <td class="px-6 py-4 font-medium text-zinc-600">5:00 PM</td>
+                                    <td class="px-6 py-4 font-medium text-orange-500 text-center">-</td>
+                                    <td class="px-6 py-4 font-bold text-zinc-900 text-right">8.0h</td>
+                                </tr>
+                                <tr class="hover:bg-zinc-50 transition-colors">
+                                    <td class="px-6 py-4 font-semibold text-zinc-900">Tue, Jul 7</td>
+                                    <td class="px-6 py-4 font-medium text-zinc-600">7:55 AM</td>
+                                    <td class="px-6 py-4 font-medium text-zinc-600">6:30 PM</td>
+                                    <td class="px-6 py-4 font-medium text-orange-500 text-center">1.5</td>
+                                    <td class="px-6 py-4 font-bold text-zinc-900 text-right">9.5h</td>
+                                </tr>
+                                <tr class="hover:bg-zinc-50 transition-colors">
+                                    <td class="px-6 py-4 font-semibold text-zinc-900">Wed, Jul 8</td>
+                                    <td class="px-6 py-4 font-medium text-zinc-600">8:02 AM</td>
+                                    <td class="px-6 py-4 font-medium text-zinc-600">5:00 PM</td>
+                                    <td class="px-6 py-4 font-medium text-orange-500 text-center">-</td>
+                                    <td class="px-6 py-4 font-bold text-zinc-900 text-right">8.0h</td>
+                                </tr>
+                                <tr class="bg-zinc-50/50">
+                                    <td class="px-6 py-4 font-semibold text-zinc-900">Thu, Jul 9</td>
+                                    <td class="px-6 py-4 font-medium text-zinc-400">--:--</td>
+                                    <td class="px-6 py-4 font-medium text-zinc-400">--:--</td>
+                                    <td class="px-6 py-4 font-medium text-zinc-400 text-center">-</td>
+                                    <td class="px-6 py-4 font-medium text-zinc-400 text-right">0.0h</td>
+                                </tr>
+                                <tr class="bg-zinc-50/50">
+                                    <td class="px-6 py-4 font-semibold text-zinc-900">Fri, Jul 10</td>
+                                    <td class="px-6 py-4 font-medium text-zinc-400">--:--</td>
+                                    <td class="px-6 py-4 font-medium text-zinc-400">--:--</td>
+                                    <td class="px-6 py-4 font-medium text-zinc-400 text-center">-</td>
+                                    <td class="px-6 py-4 font-medium text-zinc-400 text-right">0.0h</td>
+                                </tr>
+                            </tbody>
+                            <tfoot class="bg-zinc-50 border-t border-zinc-200">
+                                <tr>
+                                    <td colspan="4" class="px-6 py-4 text-right font-bold text-[11px] uppercase tracking-widest text-zinc-500">Weekly Total To Date</td>
+                                    <td class="px-6 py-4 font-bold text-zinc-900 text-[15px] text-right">25.5h</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+      // Set current date in header
+      const dateOptions = { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' };
+      document.getElementById('headerDate').innerText = new Date().toLocaleDateString('en-US', dateOptions);
+
+      // Functional Time Punch Animation
+      function punchTime(btnElement, type) {
+          if (btnElement.classList.contains('punched')) return;
+
+          const now = new Date();
+          const timeString = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+          btnElement.classList.add('punched');
+
+          // Clear default styling
+          btnElement.className = btnElement.className.replace('bg-zinc-50', '');
+          btnElement.className = btnElement.className.replace('bg-orange-50/50', '');
+          btnElement.className = btnElement.className.replace('text-zinc-600', '');
+          btnElement.className = btnElement.className.replace('text-zinc-400', '');
+          btnElement.className = btnElement.className.replace('text-orange-600', '');
+          btnElement.className = btnElement.className.replace('border-zinc-200', '');
+          btnElement.className = btnElement.className.replace('border-zinc-100', '');
+
+          // Apply active styling
+          if(type.includes('OT')) {
+               btnElement.classList.add('bg-orange-500', 'text-white', 'border-orange-600', 'shadow-md');
+          } else {
+               btnElement.classList.add('bg-zinc-900', 'text-white', 'border-zinc-900', 'shadow-md');
+          }
+
+          btnElement.innerHTML = `
+              <div class="flex flex-col items-center justify-center">
+                  <span class="text-[10px] uppercase tracking-widest opacity-70 mb-1">${type}</span>
+                  <span class="font-bold text-[15px] leading-tight">${timeString}</span>
+              </div>
+          `;
+      }
+  </script>
+</body>
+</html>

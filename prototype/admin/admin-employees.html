@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RILCO Builder - Employee Directory</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #e4e4e7; border-radius: 10px; }
+  </style>
+</head>
+<body class="bg-zinc-50 text-zinc-900 selection:bg-zinc-200">
+  <div class="flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <aside class="w-64 bg-white border-r border-zinc-200 flex flex-col z-20 shrink-0">
+      <div class="p-6 border-b border-zinc-100">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 bg-zinc-900 rounded-xl flex items-center justify-center shadow-sm">
+            <i class="fas fa-building text-white text-sm"></i>
+          </div>
+          <div>
+            <h1 class="font-bold text-[15px] tracking-tight text-zinc-900 leading-tight">RILCO Builder</h1>
+            <p class="text-[11px] font-medium text-zinc-500 uppercase tracking-widest">Admin Panel</p>
+          </div>
+        </div>
+      </div>
+
+      <nav class="flex-1 px-3 py-6 space-y-1 overflow-y-auto">
+        <a href="admin-dashboard.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 font-medium transition-colors">
+          <i class="fas fa-th-large w-5 text-center"></i>
+          <span class="text-[13px]">Dashboard</span>
+        </a>
+        <a href="admin-employees.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-zinc-100 text-zinc-900 font-semibold transition-colors">
+          <i class="fas fa-users w-5 text-center text-zinc-700"></i>
+          <span class="text-[13px]">Employees</span>
+        </a>
+        <a href="admin-timesheet.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 font-medium transition-colors">
+          <i class="fas fa-clock w-5 text-center"></i>
+          <span class="text-[13px]">Timesheet</span>
+        </a>
+        <a href="admin-leave.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 font-medium transition-colors">
+          <i class="fas fa-calendar-minus w-5 text-center"></i>
+          <span class="text-[13px]">Leave Requests</span>
+        </a>
+        <a href="admin-projects.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 font-medium transition-colors">
+          <i class="fas fa-briefcase w-5 text-center"></i>
+          <span class="text-[13px]">Projects</span>
+        </a>
+        <a href="admin-procedures.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 font-medium transition-colors">
+          <i class="fas fa-file-alt w-5 text-center"></i>
+          <span class="text-[13px]">Procedures</span>
+        </a>
+        <a href="admin-reports.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 font-medium transition-colors">
+          <i class="fas fa-chart-bar w-5 text-center"></i>
+          <span class="text-[13px]">Reports</span>
+        </a>
+      </nav>
+
+      <div class="p-4 border-t border-zinc-100">
+        <a href="login.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-red-600 hover:bg-red-50 font-medium transition-colors">
+          <i class="fas fa-sign-out-alt w-5 text-center"></i>
+          <span class="text-[13px]">Logout</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col min-w-0 overflow-hidden relative">
+      <header class="bg-zinc-50/80 backdrop-blur-md border-b border-zinc-200/60 px-8 py-5 flex justify-between items-center sticky top-0 z-10">
+        <div>
+          <h2 class="text-xl font-bold tracking-tight text-zinc-900">Employee Directory</h2>
+          <p class="text-[13px] text-zinc-500 mt-0.5">Manage staff accounts, roles, and status</p>
+        </div>
+        <div class="flex items-center gap-5">
+          <div class="flex items-center gap-3 pl-5 border-l border-zinc-200">
+            <div class="w-10 h-10 bg-zinc-900 rounded-full flex items-center justify-center text-white font-bold tracking-wider text-sm shadow-sm">AU</div>
+            <div class="hidden md:block">
+              <p class="text-[13px] font-semibold text-zinc-900 leading-tight">Admin User</p>
+              <p class="text-[11px] text-zinc-500 uppercase tracking-widest font-medium mt-0.5">Administrator</p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="flex-1 overflow-y-auto p-8">
+        <!-- Controls -->
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <div class="flex gap-3 flex-1 max-w-2xl">
+                <div class="relative flex-1">
+                    <i class="fas fa-search absolute left-4 top-3.5 text-zinc-400 text-sm"></i>
+                    <input type="text" placeholder="Search employees by name, ID, or role..." class="w-full bg-white border border-zinc-200 text-zinc-900 text-[13px] font-medium rounded-xl py-3 pl-10 pr-4 focus:ring-2 focus:ring-zinc-900 outline-none transition-all shadow-sm">
+                </div>
+                <div class="relative w-48">
+                    <select title="Filter by Department" class="w-full bg-white border border-zinc-200 text-zinc-700 text-[13px] font-medium rounded-xl p-3 appearance-none focus:ring-2 focus:ring-zinc-900 outline-none transition-all shadow-sm">
+                        <option value="">All Departments</option>
+                        <option value="driver">Drivers</option>
+                        <option value="warehouse">Warehouse</option>
+                        <option value="office">Office</option>
+                    </select>
+                    <i class="fas fa-chevron-down absolute right-4 top-4 text-[10px] text-zinc-400 pointer-events-none"></i>
+                </div>
+            </div>
+            <button onclick="openAddEmployeeModal()" class="bg-zinc-900 text-white px-6 py-3 rounded-xl text-[13px] font-semibold shadow-sm hover:bg-zinc-800 transition-colors flex items-center gap-2">
+                <i class="fas fa-plus opacity-70"></i> Add Employee
+            </button>
+        </div>
+
+        <!-- Directory Table -->
+        <div class="bg-white rounded-[24px] shadow-sm border border-zinc-200 overflow-hidden">
+            <table class="w-full text-left border-collapse">
+                <thead class="bg-zinc-50/50 border-b border-zinc-200">
+                    <tr class="text-[10px] uppercase tracking-widest text-zinc-500">
+                        <th class="px-6 py-4 font-semibold">Employee</th>
+                        <th class="px-6 py-4 font-semibold">Contact Info</th>
+                        <th class="px-6 py-4 font-semibold">Department</th>
+                        <th class="px-6 py-4 font-semibold text-center">Employment Type</th>
+                        <th class="px-6 py-4 font-semibold text-center">Status</th>
+                        <th class="px-6 py-4 font-semibold text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="employeeTableBody" class="text-[13px] text-zinc-700 divide-y divide-zinc-100">
+                    <tr class="hover:bg-zinc-50 transition-colors">
+                        <td class="px-6 py-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 bg-zinc-100 border border-zinc-200 text-zinc-700 rounded-full flex items-center justify-center font-bold tracking-wider text-[11px] shadow-sm">JD</div>
+                                <div>
+                                    <p class="font-semibold text-zinc-900">Juan Dela Cruz</p>
+                                    <p class="text-[11px] text-zinc-500 mt-0.5">RLC-1044</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <p class="font-medium text-zinc-900">driver@rilco.com</p>
+                            <p class="text-[11px] text-zinc-500 mt-0.5">+63 912 345 6789</p>
+                        </td>
+                        <td class="px-6 py-4 font-medium text-zinc-600">Logistics / Driver</td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="px-2.5 py-1 bg-blue-50 text-blue-600 rounded-md text-[10px] font-bold uppercase tracking-wider border border-blue-100/50">Regular</span>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="px-2.5 py-1 bg-emerald-50 text-emerald-600 rounded-md text-[10px] font-bold uppercase tracking-wider border border-emerald-100/50">Active</span>
+                        </td>
+                        <td class="px-6 py-4 text-right">
+                            <div class="flex items-center justify-end gap-2">
+                                <button title="View Details"
+                                    onclick='openEmployeeModal({
+                                        initials: "JD",
+                                        name: "Juan Dela Cruz",
+                                        empId: "RLC-1044",
+                                        email: "driver@rilco.com",
+                                        phone: "+63 912 345 6789",
+                                        department: "Logistics / Driver",
+                                        status: "Active",
+                                        statusColor: "emerald",
+                                        employmentType: "Regular",
+                                        dateHired: "March 4, 2021",
+                                        address: "142 Mabini St., Brgy. San Isidro, Calauan, Laguna",
+                                        emergencyContact: "Elena Dela Cruz (Spouse) — +63 917 222 4455",
+                                        licenseNo: "N01-23-456789",
+                                        licenseExpiry: "August 15, 2027",
+                                        supervisor: "Ramon Bautista, Logistics Manager"
+                                    })'
+                                    class="w-8 h-8 rounded-lg bg-zinc-50 border border-zinc-200 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition-colors"><i class="fas fa-eye text-[11px]"></i></button>
+                                <button title="Edit Employee" class="w-8 h-8 rounded-lg bg-zinc-50 border border-zinc-200 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition-colors"><i class="fas fa-ellipsis-h text-[11px]"></i></button>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-zinc-50 transition-colors">
+                        <td class="px-6 py-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 bg-zinc-100 border border-zinc-200 text-zinc-700 rounded-full flex items-center justify-center font-bold tracking-wider text-[11px] shadow-sm">MS</div>
+                                <div>
+                                    <p class="font-semibold text-zinc-900">Maria Santos</p>
+                                    <p class="text-[11px] text-zinc-500 mt-0.5">RLC-1021</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <p class="font-medium text-zinc-900">warehouse@rilco.com</p>
+                            <p class="text-[11px] text-zinc-500 mt-0.5">+63 987 654 3210</p>
+                        </td>
+                        <td class="px-6 py-4 font-medium text-zinc-600">Warehouse</td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="px-2.5 py-1 bg-purple-50 text-purple-600 rounded-md text-[10px] font-bold uppercase tracking-wider border border-purple-100/50">Part Time</span>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="px-2.5 py-1 bg-amber-50 text-amber-600 rounded-md text-[10px] font-bold uppercase tracking-wider border border-amber-100/50">On Leave</span>
+                        </td>
+                        <td class="px-6 py-4 text-right">
+                            <div class="flex items-center justify-end gap-2">
+                                <button title="View Details"
+                                    onclick='openEmployeeModal({
+                                        initials: "MS",
+                                        name: "Maria Santos",
+                                        empId: "RLC-1021",
+                                        email: "warehouse@rilco.com",
+                                        phone: "+63 987 654 3210",
+                                        department: "Warehouse",
+                                        status: "On Leave",
+                                        statusColor: "amber",
+                                        employmentType: "Part Time",
+                                        dateHired: "July 19, 2019",
+                                        address: "58 Rizal Ave., Brgy. Poblacion, Calauan, Laguna",
+                                        emergencyContact: "Pedro Santos (Brother) — +63 918 333 7788",
+                                        licenseNo: "—",
+                                        licenseExpiry: "—",
+                                        supervisor: "Liza Fernandez, Warehouse Supervisor"
+                                    })'
+                                    class="w-8 h-8 rounded-lg bg-zinc-50 border border-zinc-200 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition-colors"><i class="fas fa-eye text-[11px]"></i></button>
+                                <button title="Edit Employee" class="w-8 h-8 rounded-lg bg-zinc-50 border border-zinc-200 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition-colors"><i class="fas fa-ellipsis-h text-[11px]"></i></button>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Employee Details Modal -->
+  <div id="employeeModal" class="fixed inset-0 z-50 hidden">
+    <!-- Backdrop -->
+    <div id="employeeModalBackdrop" class="absolute inset-0 bg-zinc-900/40 backdrop-blur-sm"></div>
+
+    <!-- Modal Panel -->
+    <div class="relative z-10 flex items-center justify-center min-h-screen p-4">
+      <div class="bg-white rounded-[24px] shadow-xl border border-zinc-200 w-full max-w-lg overflow-hidden">
+
+        <!-- Header -->
+        <div class="px-7 pt-7 pb-5 border-b border-zinc-100 flex items-start justify-between">
+          <div class="flex items-center gap-4">
+            <div id="modalInitials" class="w-14 h-14 bg-zinc-900 rounded-2xl flex items-center justify-center text-white font-bold tracking-wider text-lg shadow-sm shrink-0"></div>
+            <div>
+              <h3 id="modalName" class="font-bold text-lg tracking-tight text-zinc-900 leading-tight"></h3>
+              <p id="modalEmpId" class="text-[12px] text-zinc-500 mt-1 font-medium"></p>
+              <span id="modalStatus" class="inline-block mt-2 px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider border"></span>
+            </div>
+          </div>
+          <button onclick="closeEmployeeModal()" title="Close" class="w-8 h-8 rounded-lg bg-zinc-50 border border-zinc-200 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition-colors shrink-0">
+            <i class="fas fa-times text-[12px]"></i>
+          </button>
+        </div>
+
+        <!-- Body -->
+        <div class="px-7 py-6 max-h-[65vh] overflow-y-auto">
+          <div class="grid grid-cols-2 gap-x-6 gap-y-5">
+            <div>
+              <p class="text-[10px] uppercase tracking-widest text-zinc-400 font-semibold mb-1">Email</p>
+              <p id="modalEmail" class="text-[13px] font-medium text-zinc-900"></p>
+            </div>
+            <div>
+              <p class="text-[10px] uppercase tracking-widest text-zinc-400 font-semibold mb-1">Phone</p>
+              <p id="modalPhone" class="text-[13px] font-medium text-zinc-900"></p>
+            </div>
+            <div>
+              <p class="text-[10px] uppercase tracking-widest text-zinc-400 font-semibold mb-1">Department</p>
+              <p id="modalDepartment" class="text-[13px] font-medium text-zinc-900"></p>
+            </div>
+            <div>
+              <p class="text-[10px] uppercase tracking-widest text-zinc-400 font-semibold mb-1">Employment Type</p>
+              <p id="modalEmploymentType" class="text-[13px] font-medium text-zinc-900"></p>
+            </div>
+            <div>
+              <p class="text-[10px] uppercase tracking-widest text-zinc-400 font-semibold mb-1">Date Hired</p>
+              <p id="modalDateHired" class="text-[13px] font-medium text-zinc-900"></p>
+            </div>
+            <div>
+              <p class="text-[10px] uppercase tracking-widest text-zinc-400 font-semibold mb-1">Driver&#39;s License No.</p>
+              <p id="modalLicenseNo" class="text-[13px] font-medium text-zinc-900"></p>
+            </div>
+            <div>
+              <p class="text-[10px] uppercase tracking-widest text-zinc-400 font-semibold mb-1">License Expiry</p>
+              <p id="modalLicenseExpiry" class="text-[13px] font-medium text-zinc-900"></p>
+            </div>
+            <div class="col-span-2">
+              <p class="text-[10px] uppercase tracking-widest text-zinc-400 font-semibold mb-1">Address</p>
+              <p id="modalAddress" class="text-[13px] font-medium text-zinc-900"></p>
+            </div>
+            <div class="col-span-2">
+              <p class="text-[10px] uppercase tracking-widest text-zinc-400 font-semibold mb-1">Emergency Contact</p>
+              <p id="modalEmergencyContact" class="text-[13px] font-medium text-zinc-900"></p>
+            </div>
+            <div class="col-span-2">
+              <p class="text-[10px] uppercase tracking-widest text-zinc-400 font-semibold mb-1">Reports To</p>
+              <p id="modalSupervisor" class="text-[13px] font-medium text-zinc-900"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="px-7 py-5 border-t border-zinc-100 bg-zinc-50/50 flex justify-end gap-3">
+          <button onclick="closeEmployeeModal()" class="px-5 py-2.5 rounded-xl text-[13px] font-semibold text-zinc-600 hover:bg-zinc-100 transition-colors">Close</button>
+          <button class="bg-zinc-900 text-white px-5 py-2.5 rounded-xl text-[13px] font-semibold shadow-sm hover:bg-zinc-800 transition-colors flex items-center gap-2">
+            <i class="fas fa-pen opacity-70"></i> Edit Employee
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Employee Modal -->
+  <div id="addEmployeeModal" class="fixed inset-0 z-50 hidden">
+    <!-- Backdrop -->
+    <div id="addEmployeeModalBackdrop" class="absolute inset-0 bg-zinc-900/40 backdrop-blur-sm"></div>
+
+    <!-- Modal Panel -->
+    <div class="relative z-10 flex items-center justify-center min-h-screen p-4">
+      <div class="bg-white rounded-[24px] shadow-xl border border-zinc-200 w-full max-w-lg overflow-hidden">
+
+        <!-- Header -->
+        <div class="px-7 pt-7 pb-5 border-b border-zinc-100 flex items-start justify-between">
+          <div>
+            <h3 class="font-bold text-lg tracking-tight text-zinc-900 leading-tight">Add New Employee</h3>
+            <p class="text-[12px] text-zinc-500 mt-1">Create a new staff account for the directory</p>
+          </div>
+          <button onclick="closeAddEmployeeModal()" title="Close" class="w-8 h-8 rounded-lg bg-zinc-50 border border-zinc-200 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition-colors shrink-0">
+            <i class="fas fa-times text-[12px]"></i>
+          </button>
+        </div>
+
+        <!-- Body -->
+        <form id="addEmployeeForm" onsubmit="handleAddEmployeeSubmit(event)">
+          <div class="px-7 py-6 max-h-[60vh] overflow-y-auto space-y-4">
+
+            <div>
+              <label class="block text-[10px] uppercase tracking-widest text-zinc-400 font-semibold mb-1.5">Full Name</label>
+              <input required id="newEmpName" type="text" placeholder="e.g. Juan Dela Cruz" class="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-[13px] font-medium rounded-xl py-2.5 px-4 focus:ring-2 focus:ring-zinc-900 outline-none transition-all">
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-[10px] uppercase tracking-widest text-zinc-400 font-semibold mb-1.5">Employee ID</label>
+                <input required id="newEmpId" type="text" placeholder="e.g. RLC-1050" class="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-[13px] font-medium rounded-xl py-2.5 px-4 focus:ring-2 focus:ring-zinc-900 outline-none transition-all">
+              </div>
+              <div>
+                <label class="block text-[10px] uppercase tracking-widest text-zinc-400 font-semibold mb-1.5">Department</label>
+                <select required id="newEmpDepartment" class="w-full bg-zinc-50 border border-zinc-200 text-zinc-700 text-[13px] font-medium rounded-xl py-2.5 px-3 appearance-none focus:ring-2 focus:ring-zinc-900 outline-none transition-all">
+                  <option value="">Select...</option>
+                  <option value="Logistics / Driver">Logistics / Driver</option>
+                  <option value="Warehouse">Warehouse</option>
+                  <option value="Office">Office</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-[10px] uppercase tracking-widest text-zinc-400 font-semibold mb-1.5">Email</label>
+                <input required id="newEmpEmail" type="email" placeholder="name@rilco.com" class="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-[13px] font-medium rounded-xl py-2.5 px-4 focus:ring-2 focus:ring-zinc-900 outline-none transition-all">
+              </div>
+              <div>
+                <label class="block text-[10px] uppercase tracking-widest text-zinc-400 font-semibold mb-1.5">Phone</label>
+                <input required id="newEmpPhone" type="text" placeholder="+63 9XX XXX XXXX" class="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-[13px] font-medium rounded-xl py-2.5 px-4 focus:ring-2 focus:ring-zinc-900 outline-none transition-all">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-[10px] uppercase tracking-widest text-zinc-400 font-semibold mb-1.5">Employment Type</label>
+                <select required id="newEmpType" class="w-full bg-zinc-50 border border-zinc-200 text-zinc-700 text-[13px] font-medium rounded-xl py-2.5 px-3 appearance-none focus:ring-2 focus:ring-zinc-900 outline-none transition-all">
+                  <option value="">Select...</option>
+                  <option value="Regular">Regular</option>
+                  <option value="Part Time">Part Time</option>
+                  <option value="OJT">OJT</option>
+                  <option value="Freelancer">Freelancer</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] uppercase tracking-widest text-zinc-400 font-semibold mb-1.5">Status</label>
+                <select required id="newEmpStatus" class="w-full bg-zinc-50 border border-zinc-200 text-zinc-700 text-[13px] font-medium rounded-xl py-2.5 px-3 appearance-none focus:ring-2 focus:ring-zinc-900 outline-none transition-all">
+                  <option value="Active">Active</option>
+                  <option value="On Leave">On Leave</option>
+                  <option value="Inactive">Inactive</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[10px] uppercase tracking-widest text-zinc-400 font-semibold mb-1.5">Date Hired</label>
+              <input id="newEmpDateHired" type="date" class="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-[13px] font-medium rounded-xl py-2.5 px-4 focus:ring-2 focus:ring-zinc-900 outline-none transition-all">
+            </div>
+
+            <div>
+              <label class="block text-[10px] uppercase tracking-widest text-zinc-400 font-semibold mb-1.5">Address</label>
+              <input id="newEmpAddress" type="text" placeholder="Street, Barangay, City/Municipality, Province" class="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-[13px] font-medium rounded-xl py-2.5 px-4 focus:ring-2 focus:ring-zinc-900 outline-none transition-all">
+            </div>
+
+            <div>
+              <label class="block text-[10px] uppercase tracking-widest text-zinc-400 font-semibold mb-1.5">Emergency Contact</label>
+              <input id="newEmpEmergencyContact" type="text" placeholder="Name (Relation) — Phone Number" class="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-[13px] font-medium rounded-xl py-2.5 px-4 focus:ring-2 focus:ring-zinc-900 outline-none transition-all">
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-[10px] uppercase tracking-widest text-zinc-400 font-semibold mb-1.5">Driver&#39;s License No.</label>
+                <input id="newEmpLicenseNo" type="text" placeholder="If applicable" class="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-[13px] font-medium rounded-xl py-2.5 px-4 focus:ring-2 focus:ring-zinc-900 outline-none transition-all">
+              </div>
+              <div>
+                <label class="block text-[10px] uppercase tracking-widest text-zinc-400 font-semibold mb-1.5">License Expiry</label>
+                <input id="newEmpLicenseExpiry" type="date" class="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-[13px] font-medium rounded-xl py-2.5 px-4 focus:ring-2 focus:ring-zinc-900 outline-none transition-all">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[10px] uppercase tracking-widest text-zinc-400 font-semibold mb-1.5">Reports To</label>
+              <input id="newEmpSupervisor" type="text" placeholder="e.g. Ramon Bautista, Logistics Manager" class="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-[13px] font-medium rounded-xl py-2.5 px-4 focus:ring-2 focus:ring-zinc-900 outline-none transition-all">
+            </div>
+
+          </div>
+
+          <!-- Footer -->
+          <div class="px-7 py-5 border-t border-zinc-100 bg-zinc-50/50 flex justify-end gap-3">
+            <button type="button" onclick="closeAddEmployeeModal()" class="px-5 py-2.5 rounded-xl text-[13px] font-semibold text-zinc-600 hover:bg-zinc-100 transition-colors">Cancel</button>
+            <button type="submit" class="bg-zinc-900 text-white px-5 py-2.5 rounded-xl text-[13px] font-semibold shadow-sm hover:bg-zinc-800 transition-colors flex items-center gap-2">
+              <i class="fas fa-plus opacity-70"></i> Add Employee
+            </button>
+          </div>
+        </form>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const statusColorClasses = {
+      emerald: 'bg-emerald-50 text-emerald-600 border-emerald-100/50',
+      amber: 'bg-amber-50 text-amber-600 border-amber-100/50',
+      zinc: 'bg-zinc-100 text-zinc-600 border-zinc-200/50',
+      red: 'bg-red-50 text-red-600 border-red-100/50'
+    };
+
+    function openEmployeeModal(emp) {
+      document.getElementById('modalInitials').textContent = emp.initials || '';
+      document.getElementById('modalName').textContent = emp.name || '';
+      document.getElementById('modalEmpId').textContent = emp.empId || '';
+      document.getElementById('modalEmail').textContent = emp.email || '—';
+      document.getElementById('modalPhone').textContent = emp.phone || '—';
+      document.getElementById('modalDepartment').textContent = emp.department || '—';
+      document.getElementById('modalEmploymentType').textContent = emp.employmentType || '—';
+      document.getElementById('modalDateHired').textContent = emp.dateHired || '—';
+      document.getElementById('modalLicenseNo').textContent = emp.licenseNo || '—';
+      document.getElementById('modalLicenseExpiry').textContent = emp.licenseExpiry || '—';
+      document.getElementById('modalAddress').textContent = emp.address || '—';
+      document.getElementById('modalEmergencyContact').textContent = emp.emergencyContact || '—';
+      document.getElementById('modalSupervisor').textContent = emp.supervisor || '—';
+
+      const statusEl = document.getElementById('modalStatus');
+      statusEl.textContent = emp.status || '';
+      statusEl.className = 'inline-block mt-2 px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider border ' +
+        (statusColorClasses[emp.statusColor] || statusColorClasses.zinc);
+
+      document.getElementById('employeeModal').classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function closeEmployeeModal() {
+      document.getElementById('employeeModal').classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    document.getElementById('employeeModalBackdrop').addEventListener('click', closeEmployeeModal);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        closeEmployeeModal();
+        closeAddEmployeeModal();
+      }
+    });
+
+    // ---- Add Employee Modal ----
+
+    const employmentTypeColorClasses = {
+      'Regular': 'bg-blue-50 text-blue-600 border-blue-100/50',
+      'Part Time': 'bg-purple-50 text-purple-600 border-purple-100/50',
+      'OJT': 'bg-zinc-100 text-zinc-600 border-zinc-200/50',
+      'Freelancer': 'bg-teal-50 text-teal-600 border-teal-100/50'
+    };
+
+    const employeeStatusColorClasses = {
+      'Active': { key: 'emerald', classes: 'bg-emerald-50 text-emerald-600 border-emerald-100/50' },
+      'On Leave': { key: 'amber', classes: 'bg-amber-50 text-amber-600 border-amber-100/50' },
+      'Inactive': { key: 'red', classes: 'bg-red-50 text-red-600 border-red-100/50' }
+    };
+
+    function openAddEmployeeModal() {
+      document.getElementById('addEmployeeModal').classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function closeAddEmployeeModal() {
+      document.getElementById('addEmployeeModal').classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+      document.getElementById('addEmployeeForm').reset();
+    }
+
+    document.getElementById('addEmployeeModalBackdrop').addEventListener('click', closeAddEmployeeModal);
+
+    function getInitials(name) {
+      return name.trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+    }
+
+    function formatDate(dateStr) {
+      if (!dateStr) return '—';
+      const d = new Date(dateStr + 'T00:00:00');
+      if (isNaN(d)) return dateStr;
+      return d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+    }
+
+    function handleAddEmployeeSubmit(event) {
+      event.preventDefault();
+
+      const emp = {
+        initials: getInitials(document.getElementById('newEmpName').value),
+        name: document.getElementById('newEmpName').value.trim(),
+        empId: document.getElementById('newEmpId').value.trim(),
+        email: document.getElementById('newEmpEmail').value.trim(),
+        phone: document.getElementById('newEmpPhone').value.trim(),
+        department: document.getElementById('newEmpDepartment').value,
+        employmentType: document.getElementById('newEmpType').value,
+        status: document.getElementById('newEmpStatus').value,
+        dateHired: formatDate(document.getElementById('newEmpDateHired').value),
+        address: document.getElementById('newEmpAddress').value.trim() || '—',
+        emergencyContact: document.getElementById('newEmpEmergencyContact').value.trim() || '—',
+        licenseNo: document.getElementById('newEmpLicenseNo').value.trim() || '—',
+        licenseExpiry: formatDate(document.getElementById('newEmpLicenseExpiry').value),
+        supervisor: document.getElementById('newEmpSupervisor').value.trim() || '—'
+      };
+      emp.statusColor = (employeeStatusColorClasses[emp.status] || {}).key || 'zinc';
+
+      addEmployeeToTable(emp);
+      closeAddEmployeeModal();
+    }
+
+    function addEmployeeToTable(emp) {
+      const empJson = JSON.stringify(emp).replace(/'/g, "&#39;");
+      const statusClasses = (employeeStatusColorClasses[emp.status] || {}).classes || 'bg-zinc-100 text-zinc-600 border-zinc-200/50';
+      const typeClasses = employmentTypeColorClasses[emp.employmentType] || 'bg-zinc-100 text-zinc-600 border-zinc-200/50';
+
+      const row = document.createElement('tr');
+      row.className = 'hover:bg-zinc-50 transition-colors';
+      row.innerHTML = `
+        <td class="px-6 py-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-zinc-100 border border-zinc-200 text-zinc-700 rounded-full flex items-center justify-center font-bold tracking-wider text-[11px] shadow-sm">${emp.initials}</div>
+                <div>
+                    <p class="font-semibold text-zinc-900">${emp.name}</p>
+                    <p class="text-[11px] text-zinc-500 mt-0.5">${emp.empId}</p>
+                </div>
+            </div>
+        </td>
+        <td class="px-6 py-4">
+            <p class="font-medium text-zinc-900">${emp.email}</p>
+            <p class="text-[11px] text-zinc-500 mt-0.5">${emp.phone}</p>
+        </td>
+        <td class="px-6 py-4 font-medium text-zinc-600">${emp.department}</td>
+        <td class="px-6 py-4 text-center">
+            <span class="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider border ${typeClasses}">${emp.employmentType}</span>
+        </td>
+        <td class="px-6 py-4 text-center">
+            <span class="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider border ${statusClasses}">${emp.status}</span>
+        </td>
+        <td class="px-6 py-4 text-right">
+            <div class="flex items-center justify-end gap-2">
+                <button title="View Details" onclick='openEmployeeModal(${empJson})' class="w-8 h-8 rounded-lg bg-zinc-50 border border-zinc-200 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition-colors"><i class="fas fa-eye text-[11px]"></i></button>
+                <button title="Edit Employee" class="w-8 h-8 rounded-lg bg-zinc-50 border border-zinc-200 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition-colors"><i class="fas fa-ellipsis-h text-[11px]"></i></button>
+            </div>
+        </td>
+      `;
+      document.getElementById('employeeTableBody').appendChild(row);
+    }
+  </script>
+</body>
+</html>

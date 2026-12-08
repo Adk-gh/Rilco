@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RILCO Builder - Login</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+  </style>
+</head>
+<body class="bg-zinc-50 min-h-screen flex items-center justify-center p-4 selection:bg-zinc-200 text-zinc-900">
+
+  <div class="w-full max-w-[400px]">
+
+    <!-- Logo & Title -->
+    <div class="text-center mb-8 flex flex-col items-center">
+      <div class="w-14 h-14 bg-zinc-900 rounded-[16px] flex items-center justify-center shadow-lg shadow-zinc-900/20 mb-5">
+        <i class="fas fa-building text-white text-xl"></i>
+      </div>
+      <h1 class="text-2xl font-bold tracking-tight text-zinc-900 leading-tight">RILCO Builder</h1>
+      <p class="text-[13px] font-medium text-zinc-500 mt-1 uppercase tracking-widest">Attendance System</p>
+    </div>
+
+    <!-- Login Card -->
+    <div class="bg-white rounded-[24px] shadow-xl border border-zinc-100 p-8">
+      <h2 class="text-lg font-bold text-zinc-900 mb-6 tracking-tight">Sign In to your account</h2>
+
+      <form id="loginForm" class="space-y-5">
+
+        <!-- Email Input -->
+        <div>
+          <label class="block text-[11px] font-bold text-zinc-400 uppercase tracking-widest mb-2">Email Address</label>
+          <input type="email" id="email" required
+            class="w-full px-4 py-3.5 bg-zinc-50 border border-zinc-200 rounded-xl text-[13px] font-medium text-zinc-900 focus:ring-2 focus:ring-zinc-900 focus:border-zinc-900 outline-none transition-all placeholder:text-zinc-400"
+            placeholder="employee@rilco.com">
+        </div>
+
+        <!-- Password Input -->
+        <div>
+          <div class="flex justify-between items-center mb-2">
+              <label class="block text-[11px] font-bold text-zinc-400 uppercase tracking-widest">Password</label>
+              <a href="#" class="text-[11px] font-semibold text-zinc-500 hover:text-zinc-900 transition-colors">Forgot?</a>
+          </div>
+          <input type="password" id="password" required
+            class="w-full px-4 py-3.5 bg-zinc-50 border border-zinc-200 rounded-xl text-[13px] font-medium text-zinc-900 focus:ring-2 focus:ring-zinc-900 focus:border-zinc-900 outline-none transition-all placeholder:text-zinc-400"
+            placeholder="••••••••">
+        </div>
+
+        <!-- Submit Button -->
+        <button type="submit" id="submitBtn"
+          class="w-full bg-zinc-900 text-white font-semibold py-3.5 rounded-xl shadow-md shadow-zinc-900/10 hover:bg-zinc-800 active:scale-95 transition-all duration-200 flex items-center justify-center gap-2 mt-2">
+          Sign In
+        </button>
+      </form>
+
+      <!-- Demo Accounts (Clickable for presentation) -->
+      <div class="mt-8 pt-6 border-t border-zinc-100 text-center">
+  <p class="text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-3">Quick Demo Login</p>
+  <div class="flex flex-wrap justify-center gap-3 text-[12px] font-medium text-zinc-600">
+      <span class="bg-zinc-50 px-3 py-2 rounded-lg border border-zinc-200 cursor-pointer hover:bg-zinc-100 hover:text-zinc-900 transition-colors shadow-sm" onclick="fillDemo('admin@rilco.com')">
+          <i class="fas fa-user-shield mr-1 opacity-50"></i> Admin
+      </span>
+      <span class="bg-zinc-50 px-3 py-2 rounded-lg border border-zinc-200 cursor-pointer hover:bg-zinc-100 hover:text-zinc-900 transition-colors shadow-sm" onclick="fillDemo('driver@rilco.com')">
+          <i class="fas fa-truck mr-1 opacity-50"></i> Driver
+      </span>
+      <span class="bg-zinc-50 px-3 py-2 rounded-lg border border-zinc-200 cursor-pointer hover:bg-zinc-100 hover:text-zinc-900 transition-colors shadow-sm" onclick="fillDemo('employee@rilco.com')">
+          <i class="fas fa-user-tie mr-1 opacity-50"></i> Office Staff
+      </span>
+      <span class="bg-zinc-50 px-3 py-2 rounded-lg border border-zinc-200 cursor-pointer hover:bg-zinc-100 hover:text-zinc-900 transition-colors shadow-sm" onclick="fillDemo('safety@rilco.com')">
+          <i class="fas fa-hard-hat mr-1 opacity-50"></i> Safety Officer
+      </span>
+  </div>
+</div>
+
+    </div>
+
+    <!-- Footer -->
+    <p class="text-center text-zinc-400 text-[11px] font-bold mt-8 uppercase tracking-widest">
+      © 2026 RILCO Builder System
+    </p>
+  </div>
+
+  <script>
+    // Helper function for the presentation to quickly fill out the login form
+    function fillDemo(email) {
+        document.getElementById('email').value = email;
+        document.getElementById('password').value = 'demo123';
+    }
+
+    // Interactive Login Animation and Redirection
+    document.getElementById('loginForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const btn = document.getElementById('submitBtn');
+      const originalText = btn.innerHTML;
+
+      // Simulate network request
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Authenticating...';
+      btn.classList.add('opacity-80', 'cursor-not-allowed');
+
+      const emailValue = document.getElementById('email').value.toLowerCase();
+let role;
+
+if (emailValue.includes('driver')) {
+  role = 'driver';
+} else if (emailValue.includes('employee') || emailValue.includes('staff')) {
+  role = 'employee';
+} else if (emailValue.includes('safety')) {
+  role = 'safety';
+} else {
+  role = 'admin';
+}
+
+setTimeout(() => {
+  if (role === 'driver') {
+    window.location.href = 'file:///C:/Users/HP/RILCO%20SYS/prototype/driver/drivers-dashboard.html';
+  } else if (role === 'employee') {
+    window.location.href = 'file:///C:/Users/HP/RILCO%20SYS/prototype/employee/office-staffs/office-staffs-DTR.html';
+  } else if (role === 'safety') {
+    window.location.href = 'file:///C:/Users/HP/RILCO%20SYS/prototype/employee/safety-officers/safety-officer-dashboard.html';
+  } else {
+    window.location.href = 'file:///C:/Users/HP/RILCO%20SYS/prototype/admin/admin-dashboard.html';
+  }
+}, 800);
+
+    });
+  </script>
+</body>
+</html>

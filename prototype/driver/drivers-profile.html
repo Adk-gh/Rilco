@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, ">
+  <title>RILCO Builder - Profile</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+    @supports (padding-bottom: env(safe-area-inset-bottom)) {
+        body { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+        header { padding-top: max(1rem, env(safe-area-inset-top)); }
+    }
+  </style>
+</head>
+<body class="bg-zinc-50 text-zinc-900 selection:bg-zinc-200">
+
+  <!-- Header -->
+  <header class="px-5 pt-4 pb-3 sticky top-0 z-20 bg-zinc-50/90 backdrop-blur-md border-b border-zinc-200/60">
+    <div class="flex justify-center items-center max-w-md mx-auto">
+      <h1 class="text-[17px] font-semibold tracking-tight leading-none text-zinc-900">My Account</h1>
+    </div>
+  </header>
+
+  <main class="p-4 pb-20 max-w-md mx-auto space-y-6">
+
+        <!-- User Identity -->
+        <section class="flex flex-col items-center py-4">
+            <div class="w-20 h-20 bg-zinc-900 rounded-full flex items-center justify-center shadow-lg shadow-zinc-900/10 mb-3 relative">
+                <span class="text-2xl font-bold text-white tracking-widest">JD</span>
+                <div class="absolute bottom-0 right-0 w-5 h-5 bg-emerald-500 border-2 border-zinc-50 rounded-full"></div>
+            </div>
+            <h2 class="text-xl font-bold text-zinc-900">Juan Dela Cruz</h2>
+            <p class="text-[13px] font-medium text-zinc-500 mt-1">Lead Driver • ID: RLC-1044</p>
+        </section>
+
+        <!-- Profile Details -->
+        <section>
+            <h2 class="text-[11px] font-bold uppercase tracking-widest text-zinc-400 mb-3 px-1">Information</h2>
+            <div class="bg-white rounded-[20px] shadow-sm border border-zinc-200 divide-y divide-zinc-100 overflow-hidden">
+                <div class="p-4 flex justify-between items-center">
+                    <span class="text-[13px] text-zinc-500 font-medium">Email</span>
+                    <span class="text-[13px] font-semibold text-zinc-900">driver@rilco.com</span>
+                </div>
+                <div class="p-4 flex justify-between items-center">
+                    <span class="text-[13px] text-zinc-500 font-medium">Contact</span>
+                    <span class="text-[13px] font-semibold text-zinc-900">+63 912 345 6789</span>
+                </div>
+                <div class="p-4 flex justify-between items-center">
+                    <span class="text-[13px] text-zinc-500 font-medium">License Expiry</span>
+                    <span class="text-[13px] font-semibold text-zinc-900">Dec 2028</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Actions / Settings -->
+        <section>
+            <h2 class="text-[11px] font-bold uppercase tracking-widest text-zinc-400 mb-3 px-1">Settings</h2>
+            <div class="bg-white rounded-[20px] shadow-sm border border-zinc-200 divide-y divide-zinc-100 overflow-hidden">
+                <button class="w-full p-4 flex justify-between items-center hover:bg-zinc-50 transition-colors active:bg-zinc-100">
+                    <span class="text-[13px] font-semibold text-zinc-700">Change Password</span>
+                    <i class="fas fa-chevron-right text-[10px] text-zinc-400"></i>
+                </button>
+                <button class="w-full p-4 flex justify-between items-center hover:bg-zinc-50 transition-colors active:bg-zinc-100">
+                    <span class="text-[13px] font-semibold text-zinc-700">Company Policies</span>
+                    <i class="fas fa-chevron-right text-[10px] text-zinc-400"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- Logout -->
+        <div class="pt-4 px-2">
+            <a href="C:\Users\HP\RILCO SYS\prototype\admin\login.html" class="flex items-center justify-center gap-2 w-full p-4 bg-red-50 text-red-600 font-semibold text-[14px] rounded-xl hover:bg-red-100 active:scale-95 transition-all">
+                <i class="fas fa-sign-out-alt"></i>
+                Sign Out
+            </a>
+        </div>
+
+  </main>
+
+  <!-- Floating Nav -->
+  <nav class="fixed bottom-5 left-4 right-4 z-30">
+    <div class="bg-white/90 backdrop-blur-lg border border-zinc-200/80 shadow-lg rounded-full px-5 py-2.5 flex justify-between items-center max-w-[320px] mx-auto">
+      <a href="drivers-dashboard.html" title="Dashboard" class="flex flex-col items-center text-zinc-400 hover:text-zinc-900 transition-colors p-2">
+        <i class="fas fa-home text-[17px]"></i>
+      </a>
+      <a href="drivers-trips.html" title="My Trips" class="flex flex-col items-center text-zinc-400 hover:text-zinc-900 transition-colors p-2">
+        <i class="fas fa-route text-[17px]"></i>
+      </a>
+      <a href="drivers-weeklyDTR.html" title="Weekly DTR" class="flex flex-col items-center text-zinc-400 hover:text-zinc-900 transition-colors p-2">
+        <i class="fas fa-clock text-[17px]"></i>
+      </a>
+      <a href="drivers-profile.html" title="Profile" class="flex flex-col items-center text-zinc-900 p-2 relative">
+        <i class="fas fa-user text-[17px]"></i>
+        <div class="absolute -bottom-1 w-1 h-1 bg-zinc-900 rounded-full"></div>
+      </a>
+    </div>
+  </nav>
+</body>
+</html>

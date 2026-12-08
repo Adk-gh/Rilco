@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  x
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>RILCO Builder - Driver Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none; /* Prevents pull-to-refresh bounce on mobile */
+    }
+
+    /* Smooth hide/show for custom dropdowns */
+    .dropdown-content {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      opacity: 0;
+      transform: translateY(-5px) scale(0.98);
+      pointer-events: none;
+    }
+    .dropdown-content.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    /* Custom Scrollbar for minimalist look */
+    .scroll-list::-webkit-scrollbar { width: 3px; }
+    .scroll-list::-webkit-scrollbar-track { background: transparent; }
+    .scroll-list::-webkit-scrollbar-thumb { background: #e4e4e7; border-radius: 4px; }
+
+    /* Safe area for newer iPhones */
+    @supports (padding-bottom: env(safe-area-inset-bottom)) {
+        body { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+        header { padding-top: max(1rem, env(safe-area-inset-top)); }
+    }
+
+    /* Aesthetic Checkbox */
+    input[type="checkbox"] { accent-color: #18181b; width: 1.125rem; height: 1.125rem; cursor: pointer; border-radius: 4px; }
+  </style>
+</head>
+<body class="bg-zinc-50 text-zinc-900 selection:bg-zinc-200">
+
+  <!-- Compact Mobile-Optimized Header -->
+  <header class="px-5 pt-4 pb-3 sticky top-0 z-20 bg-zinc-50/90 backdrop-blur-md border-b border-zinc-200/60">
+    <div class="flex justify-between items-center max-w-md mx-auto">
+      <div class="flex flex-col justify-center">
+        <h1 class="text-[17px] font-semibold tracking-tight leading-none text-zinc-900">Driver Portal</h1>
+        <div class="flex items-center gap-1.5 mt-1.5">
+          <div class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
+          <p class="text-[10px] text-zinc-500 font-bold uppercase tracking-wider">Juan Dela Cruz</p>
+        </div>
+      </div>
+      <a href="C:\Users\HP\RILCO SYS\prototype\admin\login.html" title="Logout" class="w-8 h-8 bg-white rounded-full shadow-sm border border-zinc-200 flex items-center justify-center text-zinc-400 hover:text-zinc-900 transition-colors">
+        <i class="fas fa-sign-out-alt text-[13px]"></i>
+      </a>
+    </div>
+  </header>
+
+  <main class="p-4 pb-20 max-w-md mx-auto space-y-5">
+
+        <!-- Time Clock Section (Functional for Presentation) -->
+        <section>
+            <div class="flex justify-between items-end mb-3 px-1">
+                <h2 class="text-[11px] font-bold uppercase tracking-widest text-zinc-400">Time Clock</h2>
+                <span class="text-[10px] font-semibold text-zinc-600 bg-white px-2.5 py-1 rounded-full shadow-sm border border-zinc-200" id="currentDate"></span>
+            </div>
+
+            <div class="bg-white p-4 rounded-[20px] shadow-sm border border-zinc-200 space-y-3">
+                <div class="grid grid-cols-2 gap-3">
+                    <!-- Standard Punches -->
+                    <button onclick="punchTime(this, 'AM IN')" class="punch-btn group relative w-full bg-zinc-50 text-zinc-600 p-3.5 rounded-xl border border-zinc-200 hover:border-zinc-300 transition-all duration-200 active:scale-95 flex flex-col items-center justify-center overflow-hidden">
+                        <span class="font-semibold text-sm tracking-wide">AM IN</span>
+                    </button>
+                    <button onclick="punchTime(this, 'AM OUT')" class="punch-btn group relative w-full bg-zinc-50 text-zinc-600 p-3.5 rounded-xl border border-zinc-200 hover:border-zinc-300 transition-all duration-200 active:scale-95 flex flex-col items-center justify-center overflow-hidden">
+                        <span class="font-semibold text-sm tracking-wide">AM OUT</span>
+                    </button>
+                    <button onclick="punchTime(this, 'PM IN')" class="punch-btn group relative w-full bg-zinc-50 text-zinc-600 p-3.5 rounded-xl border border-zinc-200 hover:border-zinc-300 transition-all duration-200 active:scale-95 flex flex-col items-center justify-center overflow-hidden">
+                        <span class="font-semibold text-sm tracking-wide">PM IN</span>
+                    </button>
+                    <button onclick="punchTime(this, 'PM OUT')" class="punch-btn group relative w-full bg-zinc-50 text-zinc-600 p-3.5 rounded-xl border border-zinc-200 hover:border-zinc-300 transition-all duration-200 active:scale-95 flex flex-col items-center justify-center overflow-hidden">
+                        <span class="font-semibold text-sm tracking-wide">PM OUT</span>
+                    </button>
+                </div>
+
+                <hr class="border-zinc-100">
+
+                <div class="grid grid-cols-2 gap-3">
+                    <!-- Overtime Punches -->
+                    <button onclick="punchTime(this, 'OT IN')" class="punch-btn group relative w-full bg-orange-50/50 text-orange-600 p-3.5 rounded-xl border border-orange-100 hover:bg-orange-50 transition-all duration-200 active:scale-95 flex flex-col items-center justify-center">
+                        <span class="font-semibold text-sm tracking-wide">OT IN</span>
+                    </button>
+                    <button onclick="punchTime(this, 'OT OUT')" class="punch-btn group relative w-full bg-zinc-50 text-zinc-400 p-3.5 rounded-xl border border-zinc-100 transition-all duration-200 active:scale-95 flex flex-col items-center justify-center">
+                        <span class="font-semibold text-sm tracking-wide">OT OUT</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Project & Location Details -->
+        <section>
+            <h2 class="text-[11px] font-bold uppercase tracking-widest text-zinc-400 mb-3 px-1">Trip Details</h2>
+
+            <div class="bg-white p-4.5 rounded-[20px] shadow-sm border border-zinc-200 space-y-4 p-4">
+
+                <!-- Projects Select -->
+                <div class="relative">
+                    <label class="block text-[11px] font-semibold text-zinc-500 mb-1.5 uppercase tracking-wide">Projects</label>
+                    <button type="button" onclick="toggleMenu('menu-projects')" class="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-[13px] font-medium rounded-lg p-3 flex justify-between items-center transition-colors focus:ring-2 focus:ring-zinc-900 outline-none">
+                        <span>2 Selected</span>
+                        <i class="fas fa-chevron-down text-[10px] text-zinc-400"></i>
+                    </button>
+                    <!-- Floating Menu -->
+                    <div id="menu-projects" class="dropdown-content absolute z-10 w-full mt-1.5 bg-white border border-zinc-200 rounded-xl shadow-lg max-h-48 overflow-y-auto scroll-list p-1.5">
+                        <label class="flex items-center space-x-3 text-sm p-2.5 hover:bg-zinc-50 rounded-lg transition-colors"><input type="checkbox" checked> <span class="font-medium text-[13px]">ANNE KLEIN</span></label>
+                        <label class="flex items-center space-x-3 text-sm p-2.5 hover:bg-zinc-50 rounded-lg transition-colors"><input type="checkbox"> <span class="text-[13px]">CALVIN KLEIN</span></label>
+                        <label class="flex items-center space-x-3 text-sm p-2.5 hover:bg-zinc-50 rounded-lg transition-colors"><input type="checkbox" checked> <span class="font-medium text-[13px]">LACOSTE</span></label>
+                        <label class="flex items-center space-x-3 text-sm p-2.5 hover:bg-zinc-50 rounded-lg transition-colors"><input type="checkbox"> <span class="text-[13px]">MARC JACOBS</span></label>
+                    </div>
+                </div>
+
+                <!-- Locations Select -->
+                <div class="relative">
+                    <label class="block text-[11px] font-semibold text-zinc-500 mb-1.5 uppercase tracking-wide">Locations</label>
+                    <button type="button" onclick="toggleMenu('menu-locations')" class="w-full bg-zinc-50 border border-zinc-200 text-zinc-900 text-[13px] font-medium rounded-lg p-3 flex justify-between items-center transition-colors focus:ring-2 focus:ring-zinc-900 outline-none">
+                        <span>RCC MAKATI</span>
+                        <i class="fas fa-chevron-down text-[10px] text-zinc-400"></i>
+                    </button>
+                    <!-- Floating Menu -->
+                    <div id="menu-locations" class="dropdown-content absolute z-10 w-full mt-1.5 bg-white border border-zinc-200 rounded-xl shadow-lg max-h-48 overflow-y-auto scroll-list p-1.5">
+                        <label class="flex items-center space-x-3 text-sm p-2.5 hover:bg-zinc-50 rounded-lg transition-colors"><input type="checkbox"> <span class="text-[13px]">TRINOMA</span></label>
+                        <label class="flex items-center space-x-3 text-sm p-2.5 hover:bg-zinc-50 rounded-lg transition-colors"><input type="checkbox"> <span class="text-[13px]">MALL OF ASIA</span></label>
+                        <label class="flex items-center space-x-3 text-sm p-2.5 hover:bg-zinc-50 rounded-lg transition-colors"><input type="checkbox" checked> <span class="font-medium text-[13px]">RCC MAKATI</span></label>
+                    </div>
+                </div>
+
+                <!-- Remarks -->
+                <div>
+                    <label class="block text-[11px] font-semibold text-zinc-500 mb-1.5 uppercase tracking-wide">Trip Notes</label>
+                    <textarea rows="2" class="block w-full text-[13px] text-zinc-900 bg-zinc-50 rounded-lg border border-zinc-200 p-3 focus:ring-2 focus:ring-zinc-900 outline-none resize-none transition-all placeholder:text-zinc-400" placeholder="Add remarks..."></textarea>
+                </div>
+            </div>
+        </section>
+
+        <!-- Submit Button -->
+        <button type="button" onclick="submitDTR(this)" class="w-full bg-zinc-900 text-white text-[15px] font-semibold py-3.5 rounded-xl shadow-md shadow-zinc-900/10 active:scale-95 transition-all duration-200 flex items-center justify-center gap-2">
+            Submit Daily Record
+        </button>
+
+  </main>
+
+  <!-- Floating Minimal Navigation (Compact) -->
+  <nav class="fixed bottom-5 left-4 right-4 z-30">
+    <div class="bg-white/90 backdrop-blur-lg border border-zinc-200/80 shadow-lg rounded-full px-5 py-2.5 flex justify-between items-center max-w-[320px] mx-auto">
+      <a href="drivers-dashboard.html" title="Dashboard" class="flex flex-col items-center text-zinc-900 p-2 relative">
+        <i class="fas fa-home text-[17px]"></i>
+        <div class="absolute -bottom-1 w-1 h-1 bg-zinc-900 rounded-full"></div>
+      </a>
+      <a href="drivers-trips.html" title="My Trips" class="flex flex-col items-center text-zinc-400 hover:text-zinc-900 transition-colors p-2">
+        <i class="fas fa-route text-[17px]"></i>
+      </a>
+      <a href="drivers-weeklyDTR.html" title="Weekly DTR" class="flex flex-col items-center text-zinc-400 hover:text-zinc-900 transition-colors p-2">
+        <i class="fas fa-clock text-[17px]"></i>
+      </a>
+      <a href="drivers-profile.html" title="Profile" class="flex flex-col items-center text-zinc-400 hover:text-zinc-900 transition-colors p-2">
+        <i class="fas fa-user text-[17px]"></i>
+      </a>
+    </div>
+  </nav>
+
+  <script>
+        // Set dynamic presentation date
+        const dateOptions = { month: 'short', day: 'numeric', year: 'numeric' };
+        document.getElementById('currentDate').innerText = new Date().toLocaleDateString('en-US', dateOptions);
+
+        // Functional Presentation Time Punch
+        function punchTime(btnElement, type) {
+            // Prevent double punching during demo
+            if (btnElement.classList.contains('punched')) return;
+
+            // Get current local time
+            const now = new Date();
+            const timeString = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            // Apply "Active" styling
+            btnElement.classList.add('punched');
+
+            // Remove old classes
+            btnElement.className = btnElement.className.replace('bg-zinc-50', '');
+            btnElement.className = btnElement.className.replace('bg-orange-50/50', '');
+            btnElement.className = btnElement.className.replace('text-zinc-600', '');
+            btnElement.className = btnElement.className.replace('text-zinc-400', '');
+            btnElement.className = btnElement.className.replace('text-orange-600', '');
+            btnElement.className = btnElement.className.replace('border-zinc-200', '');
+            btnElement.className = btnElement.className.replace('border-zinc-100', '');
+
+            // Add new classes for punched state (Solid black for normal, Solid Orange for OT)
+            if(type.includes('OT')) {
+                 btnElement.classList.add('bg-orange-500', 'text-white', 'border-orange-600', 'shadow-sm');
+            } else {
+                 btnElement.classList.add('bg-zinc-900', 'text-white', 'border-zinc-900', 'shadow-sm');
+            }
+
+            // Update inner HTML to show Time side-by-side with punch type
+            btnElement.innerHTML = `
+                <div class="flex flex-col items-center justify-center">
+                    <span class="text-[9px] uppercase tracking-widest opacity-70 mb-0.5">${type}</span>
+                    <span class="font-bold text-[13px] leading-tight">${timeString}</span>
+                </div>
+            `;
+        }
+
+        // Custom Floating Menu Toggle
+        function toggleMenu(id) {
+            const menu = document.getElementById(id);
+            const isShowing = menu.classList.contains('show');
+
+            // Close all first
+            document.querySelectorAll('.dropdown-content').forEach(el => el.classList.remove('show'));
+
+            // Open clicked if it wasn't already open
+            if (!isShowing) {
+                menu.classList.add('show');
+            }
+        }
+
+        // Close menus when clicking outside
+        window.addEventListener('click', function(e) {
+            if (!e.target.closest('.relative')) {
+                document.querySelectorAll('.dropdown-content').forEach(el => el.classList.remove('show'));
+            }
+        });
+
+        // Submit Button animation
+        function submitDTR(btn) {
+            if(btn.classList.contains('submitted')) return;
+
+            const originalText = btn.innerHTML;
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin text-sm"></i> Submitting...`;
+            btn.classList.add('opacity-80', 'cursor-not-allowed');
+
+            setTimeout(() => {
+                btn.innerHTML = `<i class="fas fa-check text-sm"></i> Record Submitted`;
+                btn.classList.replace('bg-zinc-900', 'bg-emerald-500');
+                btn.classList.replace('shadow-zinc-900/10', 'shadow-emerald-500/20');
+                btn.classList.add('submitted');
+
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.classList.replace('bg-emerald-500', 'bg-zinc-900');
+                    btn.classList.replace('shadow-emerald-500/20', 'shadow-zinc-900/10');
+                    btn.classList.remove('opacity-80', 'cursor-not-allowed', 'submitted');
+                }, 2000);
+            }, 800);
+        }
+  </script>
+</body>
+</html>

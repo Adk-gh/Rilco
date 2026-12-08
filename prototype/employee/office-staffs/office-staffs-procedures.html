@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RILCO Builder - Company Procedures</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #e4e4e7; border-radius: 10px; }
+  </style>
+</head>
+<body class="bg-zinc-50 text-zinc-900 selection:bg-zinc-200">
+  <div class="flex h-screen overflow-hidden">
+
+    <!-- Employee Sidebar -->
+    <aside class="w-64 bg-white border-r border-zinc-200 flex flex-col z-20 shrink-0">
+      <div class="p-6 border-b border-zinc-100">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 bg-zinc-900 rounded-xl flex items-center justify-center shadow-sm">
+            <i class="fas fa-building text-white text-sm"></i>
+          </div>
+          <div>
+            <h1 class="font-bold text-[15px] tracking-tight text-zinc-900 leading-tight">RILCO Builder</h1>
+            <p class="text-[11px] font-medium text-zinc-500 uppercase tracking-widest">Employee Portal</p>
+          </div>
+        </div>
+      </div>
+
+      <nav class="flex-1 px-3 py-6 space-y-1 overflow-y-auto">
+        <a href="office-staffs-DTR.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 font-medium transition-colors">
+          <i class="fas fa-clock w-5 text-center"></i>
+          <span class="text-[13px]">My DTR</span>
+        </a>
+        <a href="office-staffs-leave.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 font-medium transition-colors">
+          <i class="fas fa-calendar-minus w-5 text-center"></i>
+          <span class="text-[13px]">Leave Application</span>
+        </a>
+        <a href="office-staffs-procedures.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-zinc-100 text-zinc-900 font-semibold transition-colors">
+          <i class="fas fa-file-alt w-5 text-center text-zinc-700"></i>
+          <span class="text-[13px]">Company Procedures</span>
+        </a>
+      </nav>
+
+      <div class="p-4 border-t border-zinc-100">
+        <a href="office-staffs-profile.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 font-medium transition-colors mb-1">
+          <i class="fas fa-user-circle w-5 text-center"></i>
+          <span class="text-[13px]">My Profile</span>
+        </a>
+        <a href="C:\Users\HP\RILCO SYS\prototype\admin\login.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-500 hover:text-red-600 hover:bg-red-50 font-medium transition-colors">
+          <i class="fas fa-sign-out-alt w-5 text-center"></i>
+          <span class="text-[13px]">Logout</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col min-w-0 overflow-hidden relative">
+      <header class="bg-zinc-50/80 backdrop-blur-md border-b border-zinc-200/60 px-8 py-5 flex justify-between items-center sticky top-0 z-10">
+        <div>
+          <h2 class="text-xl font-bold tracking-tight text-zinc-900">Company Procedures</h2>
+          <p class="text-[13px] text-zinc-500 mt-0.5">View and download Standard Operating Procedures (SOPs)</p>
+        </div>
+        <div class="flex items-center gap-5">
+            <div class="flex items-center gap-3 pl-5 border-l border-zinc-200">
+              <div class="w-10 h-10 bg-blue-100 text-blue-700 border border-blue-200 rounded-full flex items-center justify-center font-bold tracking-wider text-sm shadow-sm">
+                OS
+              </div>
+              <div class="hidden md:block">
+                <p class="text-[13px] font-semibold text-zinc-900 leading-tight">Olivia Staff</p>
+                <p class="text-[11px] text-zinc-500 uppercase tracking-widest font-medium mt-0.5">Office / Regular</p>
+              </div>
+            </div>
+        </div>
+      </header>
+
+      <div class="flex-1 overflow-y-auto p-8 max-w-6xl mx-auto w-full">
+
+        <!-- Search Bar -->
+        <div class="mb-6 max-w-md relative">
+            <i class="fas fa-search absolute left-4 top-3.5 text-zinc-400 text-sm"></i>
+            <input type="text" placeholder="Search for documents or policies..." class="w-full bg-white border border-zinc-200 text-zinc-900 text-[13px] rounded-xl py-3 pl-10 pr-4 focus:ring-2 focus:ring-zinc-900 outline-none transition-all shadow-sm">
+        </div>
+
+        <!-- Procedure List Table (Read Only) -->
+        <div class="bg-white rounded-[24px] shadow-sm border border-zinc-200 overflow-hidden">
+            <table class="w-full text-left border-collapse">
+                <thead class="bg-zinc-50/50 border-b border-zinc-200">
+                    <tr class="text-[10px] uppercase tracking-widest text-zinc-500 font-bold">
+                        <th class="px-6 py-4">Document Title</th>
+                        <th class="px-6 py-4">Department Tag</th>
+                        <th class="px-6 py-4 text-center">Last Updated</th>
+                        <th class="px-6 py-4 text-right">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="text-[13px] text-zinc-700 divide-y divide-zinc-100">
+                    <!-- Row 1 -->
+                    <tr class="hover:bg-zinc-50 transition-colors">
+                        <td class="px-6 py-4 font-semibold text-zinc-900 flex items-center gap-3">
+                            <i class="fas fa-file-pdf text-rose-500 text-lg"></i>
+                            Office Attendance & Leave Policy
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="px-2.5 py-1 bg-blue-50 text-blue-600 rounded-md text-[10px] font-bold uppercase tracking-wider border border-blue-100/50">Office</span>
+                        </td>
+                        <td class="px-6 py-4 text-zinc-500 font-medium text-center">Jul 01, 2026</td>
+                        <td class="px-6 py-4 text-right">
+                            <button class="bg-white border border-zinc-200 text-zinc-700 px-4 py-2 rounded-lg text-[11px] font-bold shadow-sm hover:bg-zinc-50 transition-colors">
+                                View PDF
+                            </button>
+                        </td>
+                    </tr>
+
+                    <!-- Row 2 -->
+                    <tr class="hover:bg-zinc-50 transition-colors">
+                        <td class="px-6 py-4 font-semibold text-zinc-900 flex items-center gap-3">
+                            <i class="fas fa-file-pdf text-rose-500 text-lg"></i>
+                            General Code of Conduct
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="px-2.5 py-1 bg-zinc-100 text-zinc-600 rounded-md text-[10px] font-bold uppercase tracking-wider border border-zinc-200">Company-Wide</span>
+                        </td>
+                        <td class="px-6 py-4 text-zinc-500 font-medium text-center">Jan 15, 2026</td>
+                        <td class="px-6 py-4 text-right">
+                            <button class="bg-white border border-zinc-200 text-zinc-700 px-4 py-2 rounded-lg text-[11px] font-bold shadow-sm hover:bg-zinc-50 transition-colors">
+                                View PDF
+                            </button>
+                        </td>
+                    </tr>
+
+                    <!-- Row 3 -->
+                    <tr class="hover:bg-zinc-50 transition-colors">
+                        <td class="px-6 py-4 font-semibold text-zinc-900 flex items-center gap-3">
+                            <i class="fas fa-file-word text-blue-500 text-lg"></i>
+                            Emergency Evacuation Map
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="px-2.5 py-1 bg-zinc-100 text-zinc-600 rounded-md text-[10px] font-bold uppercase tracking-wider border border-zinc-200">Company-Wide</span>
+                        </td>
+                        <td class="px-6 py-4 text-zinc-500 font-medium text-center">Mar 22, 2026</td>
+                        <td class="px-6 py-4 text-right">
+                            <button class="bg-white border border-zinc-200 text-zinc-700 px-4 py-2 rounded-lg text-[11px] font-bold shadow-sm hover:bg-zinc-50 transition-colors">
+                                View Doc
+                            </button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+      </div>
+    </main>
+  </div>
+</body>
+</html>
