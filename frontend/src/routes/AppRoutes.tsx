@@ -156,7 +156,7 @@ export default function AppRoutes() {
       <Route exact path="/driver">
         <RoleRoute roles={['Driver']}>
           <DriverLayout>
-            <DriverDashboardPage />
+            <DriverDTRDashboardPage />
           </DriverLayout>
         </RoleRoute>
       </Route>

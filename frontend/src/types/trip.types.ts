@@ -4,7 +4,7 @@ export interface Trip {
   id: string;
   driver_id: string;
   driver_name: string;
-  vehicle_id: string;
+  vehicle_id: string | null;
   vehicle_plate?: string;
   origin: string;
   destination: string;
@@ -22,7 +22,8 @@ export interface Trip {
 }
 
 export interface TripFormData {
-  vehicle_id: string;
+  project_id?: string | null;
+  vehicle_id: string | null;
   origin: string;
   destination: string;
   purpose: string;

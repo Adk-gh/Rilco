@@ -1,17 +1,52 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import PageShell from "../../../components/common/PageShell";
 import { Button, Card, Icon } from "../../../components/common/ui";
+import SelfiePunchSheet, { Punch, Site } from "../../../components/common/SelfiePunchSheet";
+import { supabase } from "../../../services/supabase";
+
+// TODO: replace with your real office coordinates (these are placeholders).
+const OFFICE_SITES: Site[] = [{ name: "Head Office", lat: 14.5547, lng: 121.0244 }];
+
+// How close (in meters) staff must be to the office to count as "on site".
+const OFFICE_RADIUS_M = 150;
+
+// false = allow the punch but flag it as "outside site"
+// true  = block the selfie button unless the staff is inside the radius
+const ENFORCE_GEOFENCE = false;
+
+const LABELS = ["AM IN", "AM OUT", "PM IN", "PM OUT", "OT IN", "OT OUT"];
+
 export default function OfficeStaffDTRPage() {
-  const [times, setTimes] = useState<Record<string, string>>({});
-  const punch = (k: string) =>
-    setTimes((v) => ({
-      ...v,
-      [k]: new Date().toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
-    }));
-  const labels = ["AM IN", "AM OUT", "PM IN", "PM OUT", "OT IN", "OT OUT"];
+  const [punches, setPunches] = useState<Record<string, Punch>>({});
+  const [activeLabel, setActiveLabel] = useState<string | null>(null);
+  const [employeeId, setEmployeeId] = useState<string>("");
+  const [employeeName, setEmployeeName] = useState<string>("");
+
+  // Fetch employee info from employee_profiles on mount
+  useEffect(() => {
+    async function fetchEmployeeInfo() {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
+
+        const { data: profile, error: profileError } = await supabase
+          .from('employee_profiles')
+          .select('employee_id, full_name')
+          .eq('id', user.id)
+          .single();
+
+        if (profileError) throw profileError;
+        setEmployeeId(profile.employee_id || '');
+        setEmployeeName(profile.full_name || '');
+      } catch (err) {
+        console.error('Failed to fetch employee info:', err);
+        setEmployeeId('EMP-');
+        setEmployeeName('Employee');
+      }
+    }
+    fetchEmployeeInfo();
+  }, []);
+
   return (
     <PageShell
       persona="employee"
@@ -24,24 +59,49 @@ export default function OfficeStaffDTRPage() {
             <div className="mb-5">
               <h2 className="font-bold">Time Clock</h2>
               <p className="text-sm text-zinc-500">
-                Record your attendance for today
+                Take a selfie at the office to record your attendance
               </p>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              {labels.map((l) => (
-                <button
-                  key={l}
-                  onClick={() => punch(l)}
-                  className="rounded-2xl border border-zinc-200 p-5 text-left hover:bg-zinc-50"
-                >
-                  <div className="text-[10px] font-bold tracking-widest text-zinc-400">
-                    {l}
-                  </div>
-                  <div className="mono mt-2 text-lg font-semibold">
-                    {times[l] || "--:--"}
-                  </div>
-                </button>
-              ))}
+              {LABELS.map((l) => {
+                const p = punches[l];
+                return (
+                  <button
+                    key={l}
+                    onClick={() => setActiveLabel(l)}
+                    disabled={!!p}
+                    className="rounded-2xl border border-zinc-200 p-5 text-left hover:bg-zinc-50 disabled:opacity-100 disabled:hover:bg-transparent"
+                  >
+                    <div className="text-[10px] font-bold tracking-widest text-zinc-400">
+                      {l}
+                    </div>
+                    <div className="mono mt-2 text-lg font-semibold">
+                      {p ? p.time : "--:--"}
+                    </div>
+                    {p ? (
+                      <div className="mt-3 flex items-center gap-2">
+                        <img
+                          src={p.photo}
+                          alt={`${l} selfie`}
+                          className="h-9 w-9 rounded-lg object-cover"
+                        />
+                        <span
+                          className={`text-[11px] font-medium ${
+                            p.withinSite ? "text-emerald-600" : "text-amber-600"
+                          }`}
+                        >
+                          {p.withinSite ? p.siteName : "Outside site"}
+                        </span>
+                        {employeeId && (
+                          <span className="text-xs text-zinc-300 ml-2">ID: {employeeId}</span>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="mt-3 text-[11px] text-zinc-400">Tap to take selfie</div>
+                    )}
+                  </button>
+                );
+              })}
             </div>
           </Card>
           <Card className="bg-zinc-900 p-6 text-white">
@@ -93,6 +153,23 @@ export default function OfficeStaffDTRPage() {
           </table>
         </Card>
       </div>
+
+      {activeLabel && (
+        <SelfiePunchSheet
+          label={activeLabel}
+          sites={OFFICE_SITES}
+          radiusM={OFFICE_RADIUS_M}
+          enforceGeofence={ENFORCE_GEOFENCE}
+          employeeId={employeeId}
+          employeeName={employeeName}
+          onCancel={() => setActiveLabel(null)}
+          onConfirm={(p) => {
+            // Send p to your API here (label, iso, photo, lat, lng, accuracy, siteName, distance, withinSite)
+            setPunches((v) => ({ ...v, [p.label]: p }));
+            setActiveLabel(null);
+          }}
+        />
+      )}
     </PageShell>
   );
 }

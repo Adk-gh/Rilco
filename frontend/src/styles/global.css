@@ -19,8 +19,8 @@
 body {
   margin: 0;
   min-width: 320px;
-  min-height: 100vh;
   background: #fafafa;
+  overflow: auto;
 }
 .mono {
   font-family: "IBM Plex Mono", monospace;
@@ -52,4 +52,58 @@ body {
 }
 .safe-bottom {
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+/* Modal custom properties for Ionic styling */
+:root {
+  --ion-modal-width: 90%;
+  --ion-modal-max-width: 500px;
+  --ion-modal-padding: 1rem;
+  --ion-modal-background: #ffffff;
+  --ion-toolbar-height: 56px;
+  --ion-button-height: 40px;
+}
+
+.custom-modal .toolbar-custom {
+  --ion-toolbar-background: #1e3a8a;
+  --ion-toolbar-color: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.toolbar-custom .ion-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.body-custom {
+  font-size: 0.95rem;
+  color: #374151;
+}
+
+.padding-custom {
+  padding: var(--ion-modal-padding);
+}
+
+.label-custom {
+  font-size: 1rem;
+  font-weight: 500;
+  margin-bottom: 0.5rem;
+}
+
+.button-custom {
+  --ion-button-height: var(--ion-button-height, 40px);
+  --ion-button-border-radius: 8px;
+  padding: 0.5rem 1rem;
+  font-size: 0.9rem;
+}
+
+/* Modal size variants */
+.modal-size-sm .custom-modal {
+  --ion-modal-width: 80%;
+  --ion-modal-max-width: 400px;
+}
+
+.modal-size-lg .custom-modal {
+  --ion-modal-width: 95%;
+  --ion-modal-max-width: 700px;
 }

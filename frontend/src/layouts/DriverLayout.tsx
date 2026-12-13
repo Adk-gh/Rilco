@@ -12,7 +12,7 @@ export default function DriverLayout({
   children,
 }: DriverLayoutProps) {
   return (
-    <div className="min-h-screen bg-zinc-50 pb-24">
+    <div className="bg-zinc-50 pb-32 min-h-screen overflow-auto">
       {children}
 
       <nav className="safe-bottom fixed bottom-3 left-1/2 z-40 flex -translate-x-1/2 gap-2 rounded-full border border-zinc-200 bg-white/95 p-2 shadow-lg backdrop-blur">

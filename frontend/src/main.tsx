@@ -5,7 +5,7 @@ import { BrowserRouter } from "react-router-dom";
 import "@fortawesome/fontawesome-free/css/all.min.css";
 import "./styles/global.css";
 
-import AppRoutes from "./routes/AppRoutes";
+import App from "./App";
 import { AuthProvider } from "./contexts/AuthContext";
 
 const rootElement = document.getElementById("root");
@@ -18,7 +18,7 @@ ReactDOM.createRoot(rootElement).render(
   <React.StrictMode>
     <BrowserRouter>
       <AuthProvider>
-        <AppRoutes />
+        <App />
       </AuthProvider>
     </BrowserRouter>
   </React.StrictMode>,
