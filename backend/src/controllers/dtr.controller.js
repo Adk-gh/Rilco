@@ -150,9 +150,43 @@ export const createPunch = async (req, res, next) => {
 
     // Server timestamp (source of truth)
     const punchedAt = new Date().toISOString();
-    const workDate = new Date().toISOString().split('T')[0];
 
-    // Check for duplicate punch (same user, date, label)
+    // Determine work_date based on active shift
+    // For TIME IN: use current date
+    // For other punches: find the active shift's work_date
+    let workDate = new Date().toISOString().split('T')[0];
+
+    // If not TIME IN, find the active shift to get its work_date
+    if (label !== 'TIME IN') {
+      const { data: activeShift } = await supabaseAdmin
+        .from('dtr_punches')
+        .select('work_date')
+        .eq('user_id', userId)
+        .eq('label', 'TIME IN')
+        .order('punched_at', { ascending: false })
+        .limit(1)
+        .single();
+
+      // Check if there's a TIME OUT after this TIME IN
+      if (activeShift) {
+        const { data: timeOut } = await supabaseAdmin
+          .from('dtr_punches')
+          .select('id')
+          .eq('user_id', userId)
+          .eq('label', 'TIME OUT')
+          .gt('punched_at', activeShift.punched_at)
+          .order('punched_at', { ascending: true })
+          .limit(1)
+          .single();
+
+        if (!timeOut) {
+          // Active shift found without TIME OUT - use its work_date
+          workDate = activeShift.work_date;
+        }
+      }
+    }
+
+    // Check for duplicate punch (same user, work_date, label)
     const { data: existing } = await supabaseAdmin
       .from('dtr_punches')
       .select('id')
@@ -162,7 +196,7 @@ export const createPunch = async (req, res, next) => {
       .single();
 
     if (existing) {
-      return next(new AppError(`You have already punched ${label} today`, 409));
+      return next(new AppError(`You have already punched ${label} for this shift`, 409));
     }
 
     let photoUrl = null;
@@ -374,9 +408,131 @@ export const reviewPunch = async (req, res, next) => {
   }
 };
 
+/**
+ * Get sites for current user's role (for geofencing)
+ * GET /api/dtr/sites
+ */
+export const getSites = async (req, res, next) => {
+  try {
+    const user = req.user;
+
+    // Fetch sites appropriate for user role
+    const userRole = user.role || 'Employee';
+
+    const { data: sites, error } = await supabaseAdmin
+      .from('sites')
+      .select('name, lat, lng, radius_m')
+      .eq('type', userRole === 'Driver' ? 'driver' : 'office');
+
+    if (error || !sites || sites.length === 0) {
+      return res.json({ sites: [] });
+    }
+
+    const formattedSites = sites.map(site => ({
+      name: site.name,
+      lat: site.lat,
+      lng: site.lng,
+      radius_m: site.radius_m,
+    }));
+
+    res.json({ sites: formattedSites });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Get active shift punches for current user
+ * Finds the most recent TIME IN without a corresponding TIME OUT
+ * Returns all punches for that shift (may span across dates)
+ * GET /api/dtr/punches/active
+ */
+export const getActiveShiftPunches = async (req, res, next) => {
+  try {
+    const userId = req.user.id;
+
+    // Get all punches for the user, ordered by punched_at desc (newest first)
+    // We need enough history to find the active shift - let's get last 50 punches
+    const { data, error } = await supabaseAdmin
+      .from('dtr_punches')
+      .select('*')
+      .eq('user_id', userId)
+      .order('punched_at', { ascending: false })
+      .limit(50);
+
+    if (error) {
+      return next(new AppError(error.message, 400));
+    }
+
+    if (!data || data.length === 0) {
+      return res.json({ punches: [], activeShift: false });
+    }
+
+    // Find the most recent TIME IN without a corresponding TIME OUT
+    // We iterate from newest to oldest
+    let activeShiftStart = null;
+    let activeShiftEnd = null;
+
+    for (const punch of data) {
+      if (punch.label === 'TIME OUT') {
+        // Found a TIME OUT - this closes any active shift before it
+        activeShiftEnd = punch.punched_at;
+        break;
+      }
+      if (punch.label === 'TIME IN') {
+        // Found a TIME IN - if no TIME OUT found after it, this is the active shift
+        if (!activeShiftEnd) {
+          activeShiftStart = punch.punched_at;
+          break;
+        }
+      }
+    }
+
+    // If no active shift found, return empty
+    if (!activeShiftStart) {
+      return res.json({ punches: [], activeShift: false });
+    }
+
+    // Get all punches from the active shift start time onwards
+    // Need to query again with date range or filter in memory
+    // Since we already have up to 50 punches, filter those
+    const shiftPunches = data
+      .filter(p => new Date(p.punched_at) >= new Date(activeShiftStart))
+      .sort((a, b) => new Date(a.punched_at) - new Date(b.punched_at)); // chronological
+
+    const punches = shiftPunches.map(p => ({
+      id: p.id,
+      label: p.label,
+      time: new Date(p.punched_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      iso: p.punched_at,
+      photo: p.photo_url,
+      lat: p.lat,
+      lng: p.lng,
+      accuracy: p.accuracy_m,
+      siteName: p.nearest_site,
+      distance: p.distance_m,
+      withinSite: p.within_site,
+      employeeId: p.employee_id,
+      employeeName: p.employee_name,
+      fullLocation: p.full_location,
+    }));
+
+    res.json({
+      punches,
+      activeShift: true,
+      shiftStart: activeShiftStart,
+      shiftEnd: activeShiftEnd, // null if still active
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const dtrController = {
   createPunch,
   getPunches,
   getPunchesForReview,
   reviewPunch,
+  getActiveShiftPunches,
+  getSites,
 };

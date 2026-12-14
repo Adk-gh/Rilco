@@ -17,15 +17,14 @@ import AdminProjectsPage from "../pages/admin/AdminProjectsPage";
 import AdminProceduresPage from "../pages/admin/AdminProceduresPage";
 import AdminReportsPage from "../pages/admin/AdminReportsPage";
 
-import OfficeStaffDTRPage from "../pages/employee/office-staff/OfficeStaffDTRPage";
-import OfficeStaffLeavePage from "../pages/employee/office-staff/OfficeStaffLeavePage";
-import OfficeStaffProceduresPage from "../pages/employee/office-staff/OfficeStaffProceduresPage";
-import OfficeStaffProfilePage from "../pages/employee/office-staff/OfficeStaffProfilePage";
+// Shared employee components
+import EmployeeDTRPage from "../pages/employee/shared/EmployeeDTRPage";
+import EmployeeLeavePage from "../pages/employee/shared/EmployeeLeavePage";
+import EmployeeProfilePage from "../pages/employee/shared/EmployeeProfilePage";
+import EmployeeProceduresPage from "../pages/employee/shared/EmployeeProceduresPage";
 
 import SafetyOfficerDashboardPage from "../pages/employee/safety-officer/SafetyOfficerDashboardPage";
 import SafetyOfficerDTRPage from "../pages/employee/safety-officer/SafetyOfficerDTRPage";
-import SafetyOfficerProceduresPage from "../pages/employee/safety-officer/SafetyOfficerProceduresPage";
-import SafetyOfficerProfilePage from "../pages/employee/safety-officer/SafetyOfficerProfilePage";
 
 import DriverDashboardPage from "../pages/employee/driver/DriverDashboardPage";
 import DriverDTRDashboardPage from "../pages/employee/driver/DriverDTRDashboardPage";
@@ -102,11 +101,11 @@ export default function AppRoutes() {
         </RoleRoute>
       </Route>
 
-      {/* Employee routes - Office Staff and Warehouse Staff */}
+      {/* Employee routes - Office Staff, Warehouse Staff, and Safety Officer (for self clock-in/out) */}
       <Route exact path="/employee/dtr">
         <RoleRoute roles={['Office Staff', 'Warehouse Staff', 'Safety Officer']}>
           <PortalLayout role="employee">
-            <SafetyOfficerDTRPage />
+            <EmployeeDTRPage />
           </PortalLayout>
         </RoleRoute>
       </Route>
@@ -114,15 +113,19 @@ export default function AppRoutes() {
       <Route exact path="/employee/leave">
         <RoleRoute roles={['Admin', 'Office Staff', 'Safety Officer']}>
           <PortalLayout role="employee">
-            <OfficeStaffLeavePage />
+            <EmployeeLeavePage />
           </PortalLayout>
         </RoleRoute>
       </Route>
 
       <Route exact path="/employee/procedures">
-        <RoleRoute roles={['Admin', 'Warehouse Staff', 'Safety Officer']}>
+        <RoleRoute roles={['Admin', 'Office Staff', 'Warehouse Staff', 'Safety Officer']}>
           <PortalLayout role="employee">
-            <SafetyOfficerProceduresPage />
+            <EmployeeProceduresPage
+              pageTitle="Company Procedures"
+              subtitle="Access current policies and operating procedures"
+              canManageProcedures={false}
+            />
           </PortalLayout>
         </RoleRoute>
       </Route>
@@ -130,7 +133,7 @@ export default function AppRoutes() {
       <Route exact path="/employee/profile">
         <RoleRoute roles={['Admin', 'Office Staff', 'Warehouse Staff', 'Safety Officer']}>
           <PortalLayout role="employee">
-            <SafetyOfficerProfilePage />
+            <EmployeeProfilePage />
           </PortalLayout>
         </RoleRoute>
       </Route>
@@ -144,10 +147,22 @@ export default function AppRoutes() {
         </RoleRoute>
       </Route>
 
-      <Route exact path="/safety/procedures">
+      <Route exact path="/safety/dtr">
         <RoleRoute roles={['Safety Officer']}>
           <PortalLayout role="employee">
-            <SafetyOfficerProceduresPage />
+            <SafetyOfficerDTRPage />
+          </PortalLayout>
+        </RoleRoute>
+      </Route>
+
+      <Route exact path="/safety/procedures">
+        <RoleRoute roles={['Safety Officer', 'Admin']}>
+          <PortalLayout role="employee">
+            <EmployeeProceduresPage
+              pageTitle="Safety Procedures"
+              subtitle="Create, manage, and distribute safety protocols and procedures"
+              canManageProcedures={true}
+            />
           </PortalLayout>
         </RoleRoute>
       </Route>

@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
+import type { ReactNode } from "react";
 import { useAuth } from "../../../hooks/useAuth";
 import DriverHeader from "./DriverHeader";
-import { Button, Card, Icon, Select } from "../../../components/common/ui";
+import { Card, Icon, Select } from "../../../components/common/ui";
 import SelfiePunchSheet, { Punch, Site } from "../../../components/common/SelfiePunchSheet";
 import dtrService from "../../../services/dtr.service";
 import tripService from "../../../services/trip.service";
@@ -40,11 +41,41 @@ const ENFORCE_GEOFENCE = false;
 
 const CARD = "border border-zinc-200 p-5";
 
-const BTN_PRIMARY =
-  "w-full bg-blue-600 text-white hover:bg-blue-700 disabled:bg-zinc-200 disabled:text-zinc-400";
+const BTN_BASE =
+  "inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-800/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed";
 
+/* Main action: deep navy-blue accent */
+const BTN_PRIMARY =
+  "bg-blue-800 text-white shadow-sm hover:bg-blue-900 active:bg-blue-950 disabled:bg-zinc-200 disabled:text-zinc-400 disabled:shadow-none";
+
+/* Supporting actions: white with a clear outline */
 const BTN_SECONDARY =
-  "w-full border border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-50 disabled:text-zinc-400";
+  "border border-zinc-300 bg-white text-zinc-800 shadow-sm hover:bg-zinc-50 active:bg-zinc-100 disabled:border-zinc-200 disabled:bg-zinc-50 disabled:text-zinc-400 disabled:shadow-none";
+
+function ActionButton({
+  variant = "primary",
+  onClick,
+  disabled,
+  className = "",
+  children,
+}: {
+  variant?: "primary" | "secondary";
+  onClick?: () => void;
+  disabled?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={`${BTN_BASE} ${variant === "primary" ? BTN_PRIMARY : BTN_SECONDARY} ${className}`}
+    >
+      {children}
+    </button>
+  );
+}
 
 type ClockAction = "TIME IN" | "BREAK OUT" | "BREAK IN" | "TIME OUT";
 
@@ -195,10 +226,11 @@ export default function DriverDTRDashboardPage() {
 
   useEffect(() => {
     if (!user) return;
-    const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
 
-    // Load Punches
-    dtrService.getPunches(today).then((punches) => {
+    // Load Punches - fetch active shift (across dates if needed)
+    dtrService.getActiveShiftPunches().then((result) => {
+      const { punches, activeShift } = result;
+
       for (const p of punches) {
         const label = p.label as ClockAction;
         if (label === "TIME IN") {
@@ -210,82 +242,118 @@ export default function DriverDTRDashboardPage() {
         } else if (label === "BREAK IN") {
           setBreakInPunch(p);
           setBreakEnd(new Date(p.iso));
-          if (p.lat && p.lng && p.accuracy && p.siteName) {
-            // calculate break duration from BREAK OUT to BREAK IN
-            const breakOut = punches.find(x => x.label === "BREAK OUT");
-            if (breakOut) {
-              setTotalBreakMs((new Date(p.iso).getTime() - new Date(breakOut.iso).getTime()));
-            }
+          // calculate break duration from BREAK OUT to BREAK IN
+          const breakOut = punches.find(x => x.label === "BREAK OUT");
+          if (breakOut) {
+            setTotalBreakMs((new Date(p.iso).getTime() - new Date(breakOut.iso).getTime()));
           }
         } else if (label === "TIME OUT") {
           setOutPunch(p);
           setShiftEnd(new Date(p.iso));
         }
       }
-    }).catch(console.error);
 
-    // Load Trips
-    console.log('Loading trips for user:', user?.id);
-    tripService.getByDriver(user.id).then((trips) => {
-      console.log('All trips from DB:', trips);
-      const today = localDate(new Date());
-      console.log('Today date string:', today);
-      const todayTrips = trips.filter(t => t.departure_date?.split('T')[0] === today);
-      console.log('Today trips:', todayTrips);
-      const formattedLegs: Array<{ id: string | number; project: string; location: string; start: Date; end?: Date }> = [];
-      let currentActive: { id: string | number; project: string; location: string; start: Date; ot?: boolean } | null = null;
+      // If no active shift from server but we have a shiftStart from previous session,
+      // keep the local state (handles edge cases)
+      if (!activeShift && !shiftStart) {
+        // No active shift - start fresh
+        setShiftStart(null);
+        setShiftEnd(null);
+      }
 
-      todayTrips.forEach(t => {
-        // Handle departure_time which might be in HH:MM or HH:MM:SS format (may have +00 suffix)
-        const depDate = t.departure_date?.split('T')[0] || t.departure_date;
-        // Strip timezone suffix from time (e.g., "22:25:00+00" -> "22:25:00")
-        const depTime = (t.departure_time || '00:00').replace(/\+\d{2}$/, '');
-        const start = new Date(`${depDate}T${depTime}`);
+      // Find the TIME IN punch from server response to get shift date
+      // This works on initial load when shiftStart state hasn't updated yet
+      const timeInPunch = punches.find(p => p.label === "TIME IN");
+      const timeInDate = timeInPunch ? new Date(timeInPunch.iso) : null;
 
-        // Validate start date
-        if (isNaN(start.getTime())) {
-          console.warn('Invalid start date for trip:', t);
-          return;
-        }
+      // Load Trips ONLY if there's an active shift
+      // Use the shift's work_date (from TIME IN punch) to filter trips
+      if (activeShift && timeInPunch && timeInDate) {
+        const shiftDate = localDate(timeInDate); // YYYY-MM-DD of the shift start
+        console.log('Loading trips for shift date:', shiftDate, 'after:', timeInDate);
 
-        // Only completed trips have an arrival date/time; active trips don't
-        let end: Date | undefined;
-        if (t.status === 'completed' && t.arrival_date) {
-          const arrDate = t.arrival_date.split('T')[0];
-          const arrTime = (t.arrival_time || '00:00').replace(/\+\d{2}$/, '');
-          const parsed = new Date(`${arrDate}T${arrTime}`);
-          if (isNaN(parsed.getTime())) {
-            console.warn('Invalid end date for trip:', t);
-          } else {
-            end = parsed;
-          }
-        }
+        tripService.getByDriver(user.id).then((trips) => {
+          console.log('All trips from DB:', trips);
+          // Filter trips by the shift's date AND status AND occurring AFTER time-in
+          const shiftTrips = trips.filter(t => {
+            const matchesDate = t.departure_date?.split('T')[0] === shiftDate;
 
-        // Completed trips go in the log; the open trip is tracked as activeLeg only
-        if (t.status === 'completed') {
-          formattedLegs.push({
-            id: t.id,
-            project: t.purpose || "",
-            location: t.origin || "",
-            start,
-            end,
+            // Check if trip occurred after time-in
+            const depTime = (t.departure_time || '00:00').replace(/\+\d{2}$/, '');
+            const tripStart = new Date(`${t.departure_date?.split('T')[0]}T${depTime}`);
+            const isAfterTimeIn = tripStart >= timeInDate;
+
+            // If the shift is already finished, don't show in-progress trips from other shifts
+            const isCompleted = t.status === 'completed';
+            const isInProgress = t.status === 'in_progress';
+            const isScheduled = t.status === 'scheduled'; // Legacy/fallback
+
+            // If we are currently on an active shift, show in-progress and scheduled trips
+            if (activeShift) return matchesDate && isAfterTimeIn && (isCompleted || isInProgress || isScheduled);
+            // If the shift is done, only show completed trips
+            return matchesDate && isAfterTimeIn && isCompleted;
           });
-        } else if (!currentActive) {
-          currentActive = {
-            id: t.id,
-            project: t.purpose || "",
-            location: t.origin || "",
-            start,
-            ot: false,
-          };
-        }
-      });
+          console.log('Shift trips:', shiftTrips);
+          const formattedLegs: Array<{ id: string | number; project: string; location: string; start: Date; end?: Date }> = [];
+          let currentActive: { id: string | number; project: string; location: string; start: Date; ot?: boolean } | null = null;
 
-      setLegs(formattedLegs);
-      setActiveLeg(currentActive);
-    }).catch(err => {
-      console.error('Failed to load trips:', err);
-    });
+          shiftTrips.forEach(t => {
+            // Handle departure_time which might be in HH:MM or HH:MM:SS format (may have +00 suffix)
+            const depDate = t.departure_date?.split('T')[0] || t.departure_date;
+            // Strip timezone suffix from time (e.g., "22:25:00+00" -> "22:25:00")
+            const depTime = (t.departure_time || '00:00').replace(/\+\d{2}$/, '');
+            const start = new Date(`${depDate}T${depTime}`);
+
+            // Validate start date
+            if (isNaN(start.getTime())) {
+              console.warn('Invalid start date for trip:', t);
+              return;
+            }
+
+            // Only completed trips have an arrival date/time; active trips don't
+            let end: Date | undefined;
+            if (t.status === 'completed' && t.arrival_date) {
+              const arrDate = t.arrival_date.split('T')[0];
+              const arrTime = (t.arrival_time || '00:00').replace(/\+\d{2}$/, '');
+              const parsed = new Date(`${arrDate}T${arrTime}`);
+              if (isNaN(parsed.getTime())) {
+                console.warn('Invalid end date for trip:', t);
+              } else {
+                end = parsed;
+              }
+            }
+
+            // Completed trips go in the log; the open trip is tracked as activeLeg only
+            if (t.status === 'completed') {
+              formattedLegs.push({
+                id: t.id,
+                project: t.purpose || "",
+                location: t.origin || "",
+                start,
+                end,
+              });
+            } else if (!currentActive) {
+              currentActive = {
+                id: t.id,
+                project: t.purpose || "",
+                location: t.origin || "",
+                start,
+                ot: false,
+              };
+            }
+          });
+
+          setLegs(formattedLegs);
+          setActiveLeg(currentActive);
+        }).catch(err => {
+          console.error('Failed to load trips:', err);
+        });
+      } else {
+        // No active shift - clear trips
+        setLegs([]);
+        setActiveLeg(null);
+      }
+    }).catch(console.error);
   }, [user?.id]);
 
   /* -------------------------------------------------------------------------- */
@@ -413,7 +481,8 @@ export default function DriverDTRDashboardPage() {
       // Pause any active trip if on break
       if (activeLeg) {
         const time = new Date(punch.iso).toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
-        const dateStr = localDate(new Date(punch.iso));
+        // Use shift's date for overnight shift consistency
+        const dateStr = shiftStart ? localDate(shiftStart) : localDate(new Date(punch.iso));
         if (typeof activeLeg.id === 'string') {
           tripService.update(activeLeg.id, {
             arrival_date: dateStr,
@@ -453,7 +522,8 @@ export default function DriverDTRDashboardPage() {
       // Close any trip or break that's still running
       if (activeLeg) {
         const time = end.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
-        const dateStr = localDate(end);
+        // Use shift's date for overnight shift consistency
+        const dateStr = shiftStart ? localDate(shiftStart) : localDate(end);
         if (typeof activeLeg.id === 'string') {
           tripService.update(activeLeg.id, {
             arrival_date: dateStr,
@@ -478,22 +548,23 @@ export default function DriverDTRDashboardPage() {
   const startTrip = async () => {
     if (!onShift || onBreak) return;
 
-    // Get today's date
-    const today = localDate(new Date()); // YYYY-MM-DD (local)
+    // Use shift's date (from TIME IN) for overnight shifts
+    const shiftDate = shiftStart ? localDate(shiftStart) : localDate(new Date());
     const timeNow = new Date().toTimeString().split(' ')[0]; // "HH:MM:SS"
 
     try {
-      console.log('Starting trip with project ID:', projectId, 'project name:', project, 'location:', location);
-      // Create trip record in trips table
-      const trip: TripFormData & { driver_id: string } = {
+      console.log('Starting trip with project ID:', projectId, 'project name:', project, 'location:', location, 'shift date:', shiftDate);
+      // Create trip record in trips table with in_progress status
+      const trip: TripFormData & { driver_id: string; status: string } = {
         driver_id: user?.id || "",
         project_id: projectId || null,
         vehicle_id: null,
         origin: location || "",
         destination: location || "",
         purpose: project || "Trip",
-        departure_date: today,
+        departure_date: shiftDate,
         departure_time: timeNow,
+        status: 'in_progress',
       };
 
       const createdTrip = await tripService.create(trip);
@@ -518,13 +589,14 @@ export default function DriverDTRDashboardPage() {
   const endTrip = async () => {
     if (!activeLeg) return;
     const now = new Date();
-    const today = localDate(now);
+    // Use shift's date for overnight shifts (consistent with departure_date)
+    const shiftDate = shiftStart ? localDate(shiftStart) : localDate(now);
     const time = now.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
 
     try {
       if (typeof activeLeg.id === 'string') {
         await tripService.update(activeLeg.id, {
-          arrival_date: today,
+          arrival_date: shiftDate,
           arrival_time: time,
           status: 'completed'
         });
@@ -563,13 +635,14 @@ export default function DriverDTRDashboardPage() {
               Take a selfie to time in. You can start a trip once you're
               assigned.
             </p>
-            <Button
+            <ActionButton
               onClick={() => setSelfieFor("TIME IN")}
-              className={`mt-5 ${BTN_PRIMARY}`}
+              variant="primary"
+              className="mt-5"
             >
-              <Icon name="fa-camera" className="mr-2" />
+              <Icon name="fa-camera" />
               Time in
-            </Button>
+            </ActionButton>
           </Card>
         )}
 
@@ -580,7 +653,7 @@ export default function DriverDTRDashboardPage() {
               <div className="flex items-center gap-2 text-sm font-medium">
                 <span
                   className={`h-2 w-2 rounded-full ${
-                    onBreak ? "bg-zinc-400" : "bg-blue-600"
+                    onBreak ? "bg-zinc-400" : "bg-blue-800"
                   }`}
                 />
                 {onBreak ? "On break" : "On duty"}
@@ -610,31 +683,31 @@ export default function DriverDTRDashboardPage() {
 
             <div className="mt-5 grid grid-cols-2 gap-3">
               {onBreak ? (
-                <Button
+                <ActionButton
                   onClick={() => setSelfieFor("BREAK IN")}
-                  className={BTN_PRIMARY}
+                  variant="primary"
                 >
-                  <Icon name="fa-play" className="mr-2" />
+                  <Icon name="fa-play" />
                   End break
-                </Button>
+                </ActionButton>
               ) : (
-                <Button
+                <ActionButton
                   onClick={() => setSelfieFor("BREAK OUT")}
-                  className={BTN_SECONDARY}
+                  variant="secondary"
                   disabled={!!breakInPunch}
                 >
-                  <Icon name="fa-mug-hot" className="mr-2" />
+                  <Icon name="fa-mug-hot" />
                   Take break
-                </Button>
+                </ActionButton>
               )}
-              <Button
+              <ActionButton
                 onClick={() => setSelfieFor("TIME OUT")}
-                className={BTN_SECONDARY}
+                variant="secondary"
                 disabled={onBreak}
               >
-                <Icon name="fa-camera" className="mr-2" />
+                <Icon name="fa-camera" />
                 Time out
-              </Button>
+              </ActionButton>
             </div>
           </Card>
         )}
@@ -670,8 +743,8 @@ export default function DriverDTRDashboardPage() {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-sm font-medium">
                   <span className="relative flex h-2 w-2">
-                    <span className="absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-60 motion-safe:animate-ping" />
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-blue-600" />
+                    <span className="absolute inline-flex h-full w-full rounded-full bg-blue-500 opacity-60 motion-safe:animate-ping" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-blue-800" />
                   </span>
                   Trip in progress
                 </div>
@@ -682,10 +755,10 @@ export default function DriverDTRDashboardPage() {
               <div className="mono my-5 text-4xl font-semibold tracking-tight">
                 {fmtDuration(hours(activeLeg.start, now))}
               </div>
-              <Button onClick={endTrip} className={BTN_PRIMARY}>
-                <Icon name="fa-stop" className="mr-2" />
+              <ActionButton onClick={endTrip} variant="primary">
+                <Icon name="fa-stop" />
                 End trip
-              </Button>
+              </ActionButton>
             </Card>
           ) : (
             <Card className={CARD}>
@@ -741,24 +814,24 @@ export default function DriverDTRDashboardPage() {
                     )}
                   </Select>
                 </div>
-                <Button
+                <ActionButton
                   onClick={startTrip}
-                  className={BTN_PRIMARY}
+                  variant="primary"
                   disabled={!projectId || !location}
                 >
-                  <Icon name="fa-play" className="mr-2" />
+                  <Icon name="fa-play" />
                   Start trip
-                </Button>
+                </ActionButton>
               </div>
             </Card>
           )
         )}
 
-        {/* ───────── Today's trip log ───────── */}
+        {/* ───────── Shift trip log ───────── */}
         <Card className={CARD}>
           <div className="mb-5 flex items-end justify-between">
             <div>
-              <h2 className="text-base font-semibold">Today's trips</h2>
+              <h2 className="text-base font-semibold">Shift trips</h2>
               <p className="mt-0.5 text-xs text-zinc-500">
                 {timeline.length === 0
                   ? "Nothing logged yet"
@@ -794,8 +867,8 @@ export default function DriverDTRDashboardPage() {
                     <div className="flex flex-col items-center">
                       {t.active ? (
                         <span className="relative mt-1.5 flex h-3 w-3">
-                          <span className="absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-60 motion-safe:animate-ping" />
-                          <span className="relative inline-flex h-3 w-3 rounded-full bg-blue-600" />
+                          <span className="absolute inline-flex h-full w-full rounded-full bg-blue-500 opacity-60 motion-safe:animate-ping" />
+                          <span className="relative inline-flex h-3 w-3 rounded-full bg-blue-800" />
                         </span>
                       ) : (
                         <span className="mt-1.5 h-3 w-3 rounded-full border-2 border-zinc-300 bg-white" />
@@ -818,14 +891,14 @@ export default function DriverDTRDashboardPage() {
                         <div className="shrink-0 text-right">
                           <div
                             className={`mono text-sm font-semibold ${
-                              t.active ? "text-blue-600" : ""
+                              t.active ? "text-blue-800" : ""
                             }`}
                           >
                             {fmtDuration(hours(t.start, t.end || now))}
                           </div>
                           <div
                             className={`text-xs ${
-                              t.active ? "text-blue-600" : "text-zinc-400"
+                              t.active ? "text-blue-800" : "text-zinc-400"
                             }`}
                           >
                             {t.active
@@ -915,12 +988,13 @@ export default function DriverDTRDashboardPage() {
                     ` · ±${Math.round(Number(previewPunch.accuracy))}m`}
                 </div>
               )}
-              <Button
+              <ActionButton
                 onClick={() => setPreviewPunch(null)}
-                className={`mt-3 ${BTN_SECONDARY}`}
+                variant="secondary"
+                className="mt-3"
               >
                 Close
-              </Button>
+              </ActionButton>
             </div>
           </div>
         </div>

@@ -1,25 +1,28 @@
 import config from '../config';
-import type { Punch } from '../components/common/SelfiePunchSheet';
+import type { Punch, Site } from '../components/common/SelfiePunchSheet';
 
 const API_URL = config.apiUrl;
 
 export type DTRPunchResponse = {
   id: string;
   label: string;
-  time: string;
-  iso: string;
-  photo: string;
+  time: string;     // backend sends "time" (local time string)
+  iso: string;      // backend sends ISO timestamp
+  photo: string;    // photo URL
   lat: number;
   lng: number;
   accuracy: number;
-  siteName: string | null;
+  siteName: string | null;  // backend sends "siteName" (not "site_name")
   distance: number | null;
   withinSite: boolean;
-  // New fields for employee info and full location
+  // New fields from database (authoritative source)
   employeeId?: string;
   employeeName?: string;
   fullLocation?: string;
 };
+
+/** Deprecated: Use DTRPunchResponse instead */
+export type DTRPunch = DTRPunchResponse;
 
 export type DTRPunchReview = DTRPunchResponse & {
   employee: {
@@ -46,6 +49,57 @@ function dataURLtoBlob(dataurl: string): Blob {
 }
 
 export const dtrService = {
+  /**
+   * Get sites for current user's role (for geofencing)
+   */
+  async getSitesForCurrentUser(): Promise<{ sites: Site[] }> {
+    const token = localStorage.getItem('supabase.auth.token');
+
+    const headers: HeadersInit = {
+      'Content-Type': 'application/json',
+      ...(token && { Authorization: `Bearer ${token}` }),
+    };
+
+    const response = await fetch(`${API_URL}/dtr/sites`, {
+      method: 'GET',
+      headers,
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(data.message || data.error || `HTTP error ${response.status}`);
+    }
+
+    return data;
+  },
+
+  /**
+   * Get active shift punches for current user (across dates)
+   * Finds the most recent TIME IN without a corresponding TIME OUT
+   */
+  async getActiveShiftPunches(): Promise<{ punches: DTRPunchResponse[]; activeShift: boolean; shiftStart?: string; shiftEnd?: string | null }> {
+    const token = localStorage.getItem('supabase.auth.token');
+
+    const headers: HeadersInit = {
+      'Content-Type': 'application/json',
+      ...(token && { Authorization: `Bearer ${token}` }),
+    };
+
+    const response = await fetch(`${API_URL}/dtr/punches/active`, {
+      method: 'GET',
+      headers,
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(data.message || data.error || `HTTP error ${response.status}`);
+    }
+
+    return data;
+  },
+
   /**
    * Submit a punch to the backend API with selfie photo
    */

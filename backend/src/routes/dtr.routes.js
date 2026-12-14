@@ -29,8 +29,14 @@ router.post('/punches', upload.single('photo'), dtrController.createPunch);
 // GET /api/dtr/punches - Get current user's punches for a date
 router.get('/punches', dtrController.getPunches);
 
+// GET /api/dtr/punches/active - Get current user's active shift punches (across dates)
+router.get('/punches/active', dtrController.getActiveShiftPunches);
+
 // Admin/Supervisor review endpoints
 router.get('/punches/review', requireRole('Admin', 'Supervisor'), dtrController.getPunchesForReview);
 router.patch('/punches/:id/review', requireRole('Admin', 'Supervisor'), dtrController.reviewPunch);
+
+// Get sites for current user's role (for geofencing)
+router.get('/sites', dtrController.getSites);
 
 export default router;

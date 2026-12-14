@@ -100,3 +100,13 @@ export const Icon = ({
   name: string;
   className?: string;
 }) => <i className={`fas ${name} ${className}`} />;
+
+export const Textarea = ({
+  className = "",
+  ...p
+}: TextareaHTMLAttributes<HTMLTextAreaElement>) => (
+  <textarea
+    className={`rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-zinc-400 focus:ring-2 focus:ring-zinc-100 ${className}`}
+    {...p}
+  />
+);

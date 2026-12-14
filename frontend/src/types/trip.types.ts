@@ -29,4 +29,5 @@ export interface TripFormData {
   purpose: string;
   departure_date: string;
   departure_time: string;
+  status?: TripStatus;
 }
