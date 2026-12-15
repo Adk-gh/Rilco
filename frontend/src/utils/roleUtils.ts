@@ -15,7 +15,8 @@ export const getUserRole = (user: AuthUser | null): string | null => {
     if (email.includes('admin')) return 'Admin';
     if (email.includes('driver')) return 'Driver';
     if (email.includes('safety')) return 'Safety Officer';
-    if (email.includes('employee') || email.includes('staff')) return 'Office Staff';
+    if (email.includes('employee')) return 'Office Staff';
+    if (email.includes('staff') || email.includes('dekbermas')) return 'Warehouse Staff';
   }
 
   return null;

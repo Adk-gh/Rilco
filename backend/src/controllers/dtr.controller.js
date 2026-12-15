@@ -398,9 +398,19 @@ export const reviewPunch = async (req, res, next) => {
       return next(new AppError('Invalid action', 400));
     }
 
-    // For now, just log the review action
-    // In a full implementation, you'd have a review_log table
-    console.log(`Punch ${id} ${action}d by ${req.user.id}: ${notes || 'no notes'}`);
+    // Persist the review on the punch row
+    const { error } = await supabaseAdmin
+      .from('dtr_punches')
+      .update({
+        review_status: action === 'approve' ? 'approved' : 'rejected',
+        reviewed_by: req.user.id,
+        reviewed_at: new Date().toISOString(),
+      })
+      .eq('id', id);
+
+    if (error) {
+      return next(new AppError(error.message, 400));
+    }
 
     res.json({ message: `Punch ${action}d successfully` });
   } catch (error) {

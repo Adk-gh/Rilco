@@ -9,6 +9,7 @@ import {
   faTruck,
   faUserTie,
   faHardHat,
+  faWarehouse,
   faEye,
   faEyeSlash,
 } from '@fortawesome/free-solid-svg-icons';
@@ -18,6 +19,7 @@ const DEMO_ACCOUNTS = [
   { label: 'Driver', email: 'driver@rilco.com', icon: faTruck },
   { label: 'Office Staff', email: 'employee@rilco.com', icon: faUserTie },
   { label: 'Safety Officer', email: 'safety@rilco.com', icon: faHardHat },
+  { label: 'Warehouse Staff', email: 'dekbermas@gmail.com', icon: faWarehouse },
 ];
 
 export default function LoginPage() {

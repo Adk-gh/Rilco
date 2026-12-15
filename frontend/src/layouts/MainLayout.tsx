@@ -9,7 +9,7 @@ const MainLayout = ({ children }) => {
     <IonPage>
       <IonHeader>
         <IonToolbar>
-          <IonTitle>RILCO SYS</IonTitle>
+          <IonTitle>RILCO BUILDERS</IonTitle>
         </IonToolbar>
       </IonHeader>
 

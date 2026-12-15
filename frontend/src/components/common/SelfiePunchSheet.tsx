@@ -234,7 +234,13 @@ export default function SelfiePunchSheet({
 
   async function capture() {
     const video = videoRef.current;
-    if (!video || !fix || !site) return;
+    if (!video || !fix || !site) {
+      console.warn("Capture blocked: missing video, fix, or site", { video: !!video, fix: !!fix, site: !!site });
+    }
+    if (!video.videoWidth || !video.videoHeight) {
+      console.warn("Capture blocked: video dimensions not ready", { videoWidth: video?.videoWidth, videoHeight: video?.videoHeight });
+      return;
+    }
 
     const taken = new Date();
     const scale = Math.min(1, 960 / video.videoWidth);

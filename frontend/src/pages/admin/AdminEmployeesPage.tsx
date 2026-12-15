@@ -232,9 +232,9 @@ export default function AdminEmployeesPage() {
           Add Employee
         </Button>
       </Card>
-      <Card className="overflow-hidden">
+      <Card className="scrollbar-thin max-h-[600px] overflow-y-auto overflow-x-hidden">
         <table className="w-full text-left text-sm">
-          <thead className="bg-zinc-50 text-[10px] uppercase tracking-widest text-zinc-400">
+          <thead className="sticky top-0 z-10 bg-zinc-50 text-[10px] uppercase tracking-widest text-zinc-400 shadow-[0_1px_0_#e4e4e7]">
             <tr>
               <th className="px-5 py-3">Employee</th>
               <th>Contact</th>

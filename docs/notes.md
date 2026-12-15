@@ -12,14 +12,10 @@ if the time in duration exceeds 8hours the excess is counted as OT. automaticall
 
 when i clock out i couldnt time in imedieately? the problem. if i time in on dec 13 then i time out on 14 the page restarts when its dec 14 i couldnt see the logs that i have during my time in on dec 13 since its already dec 14 at dusk and dawn
 
-scroll pages
-
-need better criteria for OT, like when its past 6pm or 5pm its counted as OT.(something like this)
-
-\
+scroll pages\
 okay nice, since the drivers dtr is complete. i need to do the office staffs next. their dtr is much simpler since its only the dtr\_punches no trips since theyre only at one place(office)
 
-add another quick demo login for the wareshouse staff email dekbermas\@gmail.com password demo123
+add another quick demo login for the wareshouse staff email <dekbermas@gmail.com> password demo123
 
 add warehouse staff on the role base access. and routes
 
@@ -27,5 +23,31 @@ i need to make sure that the safety officers routes is okay and proper, cause wh
 
 the time in is still not working for my dtr the take selfie isnt working and not saving into the database..
 
+in the time sheet besides the weekdays i want to have the month and dayfor example Mon\[12/14]
+
+on the time sheet there should be individual approve button inside the drop down(add last row)
+
+for the trips can it be displayed in a table format separated by day, mon,tues - sun... something like that.
+
+
+
+***
+
+need better criteria for OT, like when its past 6pm or 5pm its counted as OT.(something like this)
+
 i need to think of a way to add names of workers on the system that safety officers manage. maybe on the employee page on admin or office staffs.
 
+how does approval of dtr works?
+
+when i take a break the trip end? can i just pause it maybe ? or keep the time running? how will that work?
+
+in the admin employee page; add employee, the id should be automatically assigned based on the previous employee id EMP-000001 this would be the format of the id'd make sure that theres no duplicate id in the system validate it.
+
+in the add emp\[loyee modal i want the role field to be the first field since i want to be able to add workers, which dont require password. its just so its recorded on the system. each workers will be assigned to safety officers which are responsible for their dtr(time in breakout, break in and time out) so they wont have password. thats where the safety officer will be assigned. workers wont have role right?? since they dont have to sign in to the system. its just their position, skills, or labors(worker type) location/site that they will be working to. they will still have id format would be WRK-000001 and so on..&#x20;
+
+add a validation to make sure that every first letter of name is capitalized and cannot be all caps and numbers
+
+i still have to consider the Total OT night diff, and the other things like sss pagibig philhealth.(total deduction)
+
+\
+npx freellmapi launch-codex --url <http://127.0.0.1:31415>

@@ -1,9 +1,10 @@
-import { useEffect, useState, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
+import type { ReactNode } from "react";
 import { useAuth } from "../../../hooks/useAuth";
 import dtrService, { type DTRPunch } from "../../../services/dtr.service";
 import SelfiePunchSheet, { type Site, type Punch } from "../../../components/common/SelfiePunchSheet";
 import { toast } from "react-toastify";
-import { useHistory } from "react-router-dom";
+import { Icon } from "../../../components/common/ui";
 
 /* -------------------------------------------------------------------------- */
 /* Types                                                                      */
@@ -16,37 +17,347 @@ type EmployeeDTRPageProps = {
   pageTitle?: string;
 };
 
+/** Punch types for office/warehouse staff */
+type ClockAction = "TIME IN" | "BREAK OUT" | "BREAK IN" | "TIME OUT";
+
+type Phase = "idle" | "working" | "break" | "done";
+
+/* -------------------------------------------------------------------------- */
+/* Constants                                                                  */
+/* -------------------------------------------------------------------------- */
+
+const DEFAULT_SITE: Site = { name: "RILCO Office", lat: 14.5834, lng: 121.0512 };
+
+const STEPS: { label: ClockAction; title: string }[] = [
+  { label: "TIME IN", title: "Time in" },
+  { label: "BREAK OUT", title: "Break out" },
+  { label: "BREAK IN", title: "Break in" },
+  { label: "TIME OUT", title: "Time out" },
+];
+
+const CARD = "rounded-2xl border border-zinc-200 bg-white";
+
+const BTN_BASE =
+  "inline-flex h-12 sm:h-14 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm sm:text-base font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-800/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed touch-manipulation";
+
+const BTN_PRIMARY =
+  "bg-blue-800 text-white shadow-sm hover:bg-blue-900 active:bg-blue-950 disabled:bg-zinc-200 disabled:text-zinc-400 disabled:shadow-none";
+
+const BTN_SECONDARY =
+  "border border-zinc-300 bg-white text-zinc-800 shadow-sm hover:bg-zinc-50 active:bg-zinc-100 disabled:border-zinc-200 disabled:bg-zinc-50 disabled:text-zinc-400 disabled:shadow-none";
+
+/* -------------------------------------------------------------------------- */
+/* Helpers                                                                    */
+/* -------------------------------------------------------------------------- */
+
+/** Format hours as "03h: 20m". */
+const fmtHM = (h: number): string => {
+  const totalMinutes = Math.max(0, Math.floor(h * 60));
+  const hh = Math.floor(totalMinutes / 60);
+  const mm = totalMinutes % 60;
+  return `${String(hh).padStart(2, "0")}h: ${String(mm).padStart(2, "0")}m`;
+};
+
+/** Selfie URL on a punch. */
+const punchPhoto = (p: Punch | null): string | undefined => {
+  if (!p) return undefined;
+  const r = p as unknown as Record<string, unknown>;
+  const v = r.selfie ?? r.photo ?? r.photoUrl ?? r.photo_url ?? r.image ?? r.imageUrl;
+  return typeof v === "string" && v ? v : undefined;
+};
+
+/** "TIME IN" -> "Time in" */
+const labelCase = (l: string): string => l.charAt(0) + l.slice(1).toLowerCase();
+
+/** Short local time, e.g. "08:05 AM". */
+const fmtTime = (d: Date): string =>
+  d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+/* -------------------------------------------------------------------------- */
+/* Small shared components (module level so they keep a stable identity)      */
+/* -------------------------------------------------------------------------- */
+
+function ActionButton({
+  variant = "primary",
+  onClick,
+  disabled,
+  className = "",
+  children,
+}: {
+  variant?: "primary" | "secondary";
+  onClick?: () => void;
+  disabled?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={`${BTN_BASE} ${variant === "primary" ? BTN_PRIMARY : BTN_SECONDARY} ${className}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+const STATUS_STYLES: Record<Phase, { label: string; pill: string; dot: string }> = {
+  idle: { label: "Not timed in", pill: "bg-zinc-100 text-zinc-700", dot: "bg-zinc-400" },
+  working: { label: "On duty", pill: "bg-blue-50 text-blue-800", dot: "bg-blue-800" },
+  break: { label: "On break", pill: "bg-amber-50 text-amber-700", dot: "bg-amber-500" },
+  done: { label: "Shift complete", pill: "bg-zinc-100 text-zinc-700", dot: "bg-zinc-500" },
+};
+
+function StatusPill({ phase }: { phase: Phase }) {
+  const s = STATUS_STYLES[phase];
+  return (
+    <span
+      className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ${s.pill}`}
+    >
+      <span className={`h-2 w-2 rounded-full ${s.dot}`} />
+      {s.label}
+    </span>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl bg-zinc-50 px-3 py-3 text-center sm:text-left">
+      <div className="text-xs text-zinc-500">{label}</div>
+      <div className="mono mt-0.5 text-sm font-semibold text-zinc-900 sm:text-base">{value}</div>
+    </div>
+  );
+}
+
+/** The one place that decides which buttons to show. Used inline (desktop) and in the sticky bar (mobile). */
+function Actions({
+  phase,
+  breakDone,
+  onAction,
+}: {
+  phase: Phase;
+  breakDone: boolean;
+  onAction: (a: ClockAction) => void;
+}) {
+  if (phase === "done") return null;
+
+  if (phase === "idle") {
+    return (
+      <ActionButton onClick={() => onAction("TIME IN")}>
+        <Icon name="fa-camera" />
+        Time in
+      </ActionButton>
+    );
+  }
+
+  const onBreak = phase === "break";
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      {onBreak ? (
+        <ActionButton onClick={() => onAction("BREAK IN")}>
+          <Icon name="fa-play" />
+          End break
+        </ActionButton>
+      ) : (
+        <ActionButton
+          variant="secondary"
+          onClick={() => onAction("BREAK OUT")}
+          disabled={breakDone}
+        >
+          <Icon name="fa-mug-hot" />
+          Take break
+        </ActionButton>
+      )}
+      <ActionButton
+        variant={onBreak ? "secondary" : "primary"}
+        onClick={() => onAction("TIME OUT")}
+        disabled={onBreak}
+      >
+        <Icon name="fa-camera" />
+        Time out
+      </ActionButton>
+    </div>
+  );
+}
+
+/** Four fixed steps for the day. Done steps show selfie + time + site, pending ones stay dimmed. */
+function Timeline({
+  punchByLabel,
+  nextLabel,
+  onPreview,
+}: {
+  punchByLabel: Record<ClockAction, Punch | null>;
+  nextLabel: ClockAction | null;
+  onPreview: (p: Punch) => void;
+}) {
+  return (
+    <ol className="space-y-1">
+      {STEPS.map((step, i) => {
+        const p = punchByLabel[step.label];
+        const isNext = step.label === nextLabel;
+        const photo = punchPhoto(p);
+
+        const indicator = (
+          <span
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+              p
+                ? "bg-blue-800 text-white"
+                : isNext
+                ? "border-2 border-blue-800 text-blue-800"
+                : "border border-zinc-300 text-zinc-400"
+            }`}
+          >
+            {p ? <Icon name="fa-check" /> : i + 1}
+          </span>
+        );
+
+        if (!p) {
+          return (
+            <li key={step.label} className="flex items-center gap-3 rounded-xl px-2 py-2.5">
+              {indicator}
+              <span className="min-w-0 flex-1">
+                <span
+                  className={`block text-sm font-medium ${
+                    isNext ? "text-zinc-900" : "text-zinc-400"
+                  }`}
+                >
+                  {step.title}
+                </span>
+                <span className="block text-xs text-zinc-400">
+                  {isNext ? "Up next" : "Pending"}
+                </span>
+              </span>
+            </li>
+          );
+        }
+
+        return (
+          <li key={step.label}>
+            <button
+              type="button"
+              onClick={() => onPreview(p)}
+              aria-label={`Preview ${step.title} selfie`}
+              className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left transition-colors hover:bg-zinc-50"
+            >
+              {indicator}
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium text-zinc-900">{step.title}</span>
+                <span
+                  className={`block truncate text-xs ${
+                    p.siteName ? "text-zinc-500" : "text-amber-600"
+                  }`}
+                >
+                  {p.siteName || "Outside site"}
+                </span>
+              </span>
+              <span className="mono text-sm text-zinc-700">{fmtTime(new Date(p.iso))}</span>
+              <span className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-zinc-100">
+                {photo ? (
+                  <img src={photo} alt="" className="h-full w-full object-cover" />
+                ) : (
+                  <span className="flex h-full w-full items-center justify-center text-zinc-400">
+                    <Icon name="fa-camera" />
+                  </span>
+                )}
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 /* -------------------------------------------------------------------------- */
 /* EmployeeDTRPage - Shared component for Office Staff & Warehouse Staff      */
+/* Pattern: Time In -> Break Out -> Break In -> Time Out                      */
+/*                                                                            */
+/* Mobile : single column, thumb-zone sticky action bar                       */
+/* Desktop: two-column dashboard, actions inline in the timer card            */
 /* -------------------------------------------------------------------------- */
 
-export default function EmployeeDTRPage({ sites: overrideSites, pageTitle = "Daily Time Record" }: EmployeeDTRPageProps) {
+export default function EmployeeDTRPage({
+  sites: overrideSites,
+  pageTitle = "Daily Time Record",
+}: EmployeeDTRPageProps) {
   const { user, loading: authLoading } = useAuth();
-  const history = useHistory();
 
-  const [punches, setPunches] = useState<DTRPunch[]>([]);
+  const [, setPunches] = useState<DTRPunch[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [sites, setSites] = useState<Site[]>(overrideSites || []);
   const [activeSheet, setActiveSheet] = useState<string | null>(null);
   const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
 
-  // Punch labels for office staff (AM IN, AM OUT, PM IN, PM OUT, OT IN, OT OUT)
-  const PUNCH_LABELS = [
-    { label: "AM IN", order: 1 },
-    { label: "AM OUT", order: 2 },
-    { label: "PM IN", order: 3 },
-    { label: "PM OUT", order: 4 },
-    { label: "OT IN", order: 5 },
-    { label: "OT OUT", order: 6 },
-  ];
+  // Employee profile data
+  const [employeeId, setEmployeeId] = useState<string>("");
+  const [employeeName, setEmployeeName] = useState<string>("");
 
-  // Load active shift punches (works across date boundaries)
+  // Shift tracking states
+  const [shiftStart, setShiftStart] = useState<Date | null>(null);
+  const [shiftEnd, setShiftEnd] = useState<Date | null>(null);
+
+  // Break tracking states
+  const [breakStart, setBreakStart] = useState<Date | null>(null);
+  const [breakEnd, setBreakEnd] = useState<Date | null>(null);
+  const [totalBreakMs, setTotalBreakMs] = useState<number>(0);
+
+  // Selfie proof for each clock event
+  const [inPunch, setInPunch] = useState<Punch | null>(null);
+  const [breakOutPunch, setBreakOutPunch] = useState<Punch | null>(null);
+  const [breakInPunch, setBreakInPunch] = useState<Punch | null>(null);
+  const [outPunch, setOutPunch] = useState<Punch | null>(null);
+
+  const [previewPunch, setPreviewPunch] = useState<Punch | null>(null);
+  const [, setTick] = useState(0);
+
+  /* -------------------------------------------------------------------------- */
+  /* Load existing punches on mount                                             */
+  /* -------------------------------------------------------------------------- */
+
   const loadActiveShift = useCallback(async () => {
     if (!user) return;
     try {
       setIsLoading(true);
       const data = await dtrService.getActiveShiftPunches();
-      setPunches(data.punches || []);
+      const loadedPunches = data.punches || [];
+      setPunches(loadedPunches);
+
+      // Reset local state first
+      setShiftStart(null);
+      setShiftEnd(null);
+      setBreakStart(null);
+      setBreakEnd(null);
+      setTotalBreakMs(0);
+      setInPunch(null);
+      setBreakOutPunch(null);
+      setBreakInPunch(null);
+      setOutPunch(null);
+
+      // Rebuild state from loaded punches
+      for (const p of loadedPunches) {
+        const label = p.label as ClockAction;
+        if (label === "TIME IN") {
+          setInPunch(p);
+          setShiftStart(new Date(p.iso));
+        } else if (label === "BREAK OUT") {
+          setBreakOutPunch(p);
+          setBreakStart(new Date(p.iso));
+        } else if (label === "BREAK IN") {
+          setBreakInPunch(p);
+          setBreakEnd(new Date(p.iso));
+          // calculate break duration from BREAK OUT to BREAK IN
+          const breakOut = loadedPunches.find((x) => x.label === "BREAK OUT");
+          if (breakOut) {
+            setTotalBreakMs(new Date(p.iso).getTime() - new Date(breakOut.iso).getTime());
+          }
+        } else if (label === "TIME OUT") {
+          setOutPunch(p);
+          setShiftEnd(new Date(p.iso));
+        }
+      }
+
+      setLastRefresh(new Date());
     } catch (error) {
       console.error("Failed to load active shift:", error);
       toast.error("Failed to load time record");
@@ -68,14 +379,34 @@ export default function EmployeeDTRPage({ sites: overrideSites, pageTitle = "Dai
         setSites(data.sites || []);
       } catch (error) {
         console.error("Failed to load sites:", error);
-        // Fallback to default office site
-        setSites([
-          { name: "RILCO Office", lat: 14.5834, lng: 121.0512 },
-        ]);
+        setSites([DEFAULT_SITE]);
       }
     }
     fetchSites();
   }, [overrideSites]);
+
+  // Load employee profile
+  useEffect(() => {
+    if (!user) return;
+
+    import("../../../services/supabase").then(({ supabase }) => {
+      supabase
+        .from("employee_profiles")
+        .select("employee_id, full_name")
+        .eq("id", user.id)
+        .maybeSingle()
+        .then(({ data, error }) => {
+          if (error) {
+            console.error("Failed to load employee profile:", error);
+            return;
+          }
+          if (data) {
+            setEmployeeId(data.employee_id || "");
+            setEmployeeName(data.full_name || "");
+          }
+        });
+    });
+  }, [user?.id]);
 
   // Load active shift on mount and when user changes
   useEffect(() => {
@@ -84,306 +415,334 @@ export default function EmployeeDTRPage({ sites: overrideSites, pageTitle = "Dai
     }
   }, [authLoading, user, loadActiveShift]);
 
-  // Check if a punch label has been completed
-  const isPunchCompleted = (label: string): boolean => {
-    return punches.some((p) => p.label === label);
+  // Live clock (re-render every second so timers update)
+  useEffect(() => {
+    const id = setInterval(() => setTick((t) => t + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  /* -------------------------------------------------------------------------- */
+  /* Derived values                                                             */
+  /* -------------------------------------------------------------------------- */
+
+  const now = new Date();
+  const formattedEmployeeId = employeeId || user?.id || "";
+
+  const onBreak = !!breakStart && !breakEnd;
+
+  const phase: Phase = !shiftStart ? "idle" : shiftEnd ? "done" : onBreak ? "break" : "working";
+
+  // Shift time minus finished breaks minus a break still in progress
+  const ongoingBreakMs = breakStart && !breakEnd ? now.getTime() - breakStart.getTime() : 0;
+  const shiftHours = shiftStart
+    ? Math.max(
+        0,
+        ((shiftEnd || now).getTime() - shiftStart.getTime() - totalBreakMs - ongoingBreakMs) /
+          3_600_000
+      )
+    : 0;
+  const breakHours = (totalBreakMs + ongoingBreakMs) / 3_600_000;
+
+  const punchByLabel: Record<ClockAction, Punch | null> = {
+    "TIME IN": inPunch,
+    "BREAK OUT": breakOutPunch,
+    "BREAK IN": breakInPunch,
+    "TIME OUT": outPunch,
   };
 
-  // Get the next available punch label
-  const getNextPunchLabel = (): string | null => {
-    for (const { label } of PUNCH_LABELS) {
-      if (!isPunchCompleted(label)) {
-        return label;
-      }
-    }
-    return null; // All punches completed for this shift
-  };
+  const nextLabel: ClockAction | null =
+    phase === "idle"
+      ? "TIME IN"
+      : phase === "working"
+      ? breakInPunch
+        ? "TIME OUT"
+        : "BREAK OUT"
+      : phase === "break"
+      ? "BREAK IN"
+      : null;
 
-  // Handle punch submission
-  const handlePunchSubmit = async (punch: Punch) => {
+  const heroSubtext =
+    phase === "idle"
+      ? "Take a selfie to time in."
+      : phase === "break" && breakStart
+      ? `On break since ${fmtTime(breakStart)}`
+      : phase === "working"
+      ? "Working"
+      : shiftStart && shiftEnd
+      ? `${fmtTime(shiftStart)} to ${fmtTime(shiftEnd)}`
+      : "";
+
+  /* -------------------------------------------------------------------------- */
+  /* Clock action handlers (call dtrService.submitPunch)                        */
+  /* -------------------------------------------------------------------------- */
+
+  const timeIn = async (p: Punch) => {
     try {
-      await dtrService.submitPunch({
-        label: punch.label,
-        lat: punch.lat,
-        lng: punch.lng,
-        accuracy: punch.accuracy,
-        siteName: punch.siteName,
-        distance: Math.round(punch.distance ?? 0),
-        withinSite: punch.withinSite,
-        photo: punch.photo,
-        fullLocation: punch.fullLocation,
-        // Include all required fields from Punch type
-        time: punch.time,
-        iso: punch.iso,
-        employeeId: punch.employeeId,
-        employeeName: punch.employeeName,
-      });
-
-      toast.success(`${punch.label} recorded successfully`);
-      setActiveSheet(null);
-      loadActiveShift(); // Reload to get updated punches
-    } catch (error: any) {
-      console.error("Punch failed:", error);
-      toast.error(error.response?.data?.message || "Failed to record punch");
+      const punch = await dtrService.submitPunch(p);
+      setInPunch(punch);
+      setShiftStart(new Date(punch.iso));
+      setShiftEnd(null);
+      setTotalBreakMs(0);
+      setBreakStart(null);
+      setBreakEnd(null);
+      setBreakOutPunch(null);
+      setBreakInPunch(null);
+    } catch (err: any) {
+      alert(err.message || "Failed to submit punch");
     }
   };
 
-  // Handle opening punch sheet
-  const handleOpenPunchSheet = (label: string) => {
-    if (isPunchCompleted(label)) {
-      toast.info(`${label} already recorded for this shift`);
-      return;
+  const startBreak = async (p: Punch) => {
+    try {
+      const punch = await dtrService.submitPunch(p);
+      setBreakOutPunch(punch);
+      setBreakStart(new Date(punch.iso));
+      setBreakEnd(null);
+    } catch (err: any) {
+      alert(err.message || "Failed to submit punch");
     }
-    setActiveSheet(label);
   };
 
-  // Handle cancel from sheet
-  const handleCancelSheet = () => {
-    setActiveSheet(null);
+  const endBreak = async (p: Punch) => {
+    try {
+      const punch = await dtrService.submitPunch(p);
+      const end = new Date(punch.iso);
+      if (breakStart) {
+        setTotalBreakMs((prev) => prev + (end.getTime() - breakStart.getTime()));
+      }
+      setBreakInPunch(punch);
+      setBreakStart(null);
+      setBreakEnd(end);
+    } catch (err: any) {
+      alert(err.message || "Failed to submit punch");
+    }
   };
 
-  // Get status text for display
-  const getShiftStatus = () => {
-    if (punches.length === 0) return { text: "Not timed in", color: "text-zinc-400" };
-    const hasAMIn = isPunchCompleted("AM IN");
-    const hasAMOut = isPunchCompleted("AM OUT");
-    const hasPMIn = isPunchCompleted("PM IN");
-    const hasPMOut = isPunchCompleted("PM OUT");
-    const hasOTIn = isPunchCompleted("OT IN");
-    const hasOTOut = isPunchCompleted("OT OUT");
-
-    if (!hasAMIn) return { text: "Shift not started", color: "text-zinc-400" };
-    if (!hasAMOut) return { text: "On AM shift", color: "text-emerald-400" };
-    if (!hasPMIn) return { text: "On break", color: "text-amber-400" };
-    if (!hasPMOut) return { text: "On PM shift", color: "text-emerald-400" };
-    if (!hasOTIn) return { text: "PM shift complete", color: "text-emerald-400" };
-    if (!hasOTOut) return { text: "On overtime", color: "text-blue-400" };
-    return { text: "Shift complete", color: "text-emerald-400" };
+  const timeOut = async (p: Punch) => {
+    try {
+      const punch = await dtrService.submitPunch(p);
+      const end = new Date(punch.iso);
+      // Close any break that's still running
+      if (breakStart && !breakEnd) {
+        setTotalBreakMs((prev) => prev + (end.getTime() - breakStart.getTime()));
+        setBreakEnd(end);
+      }
+      setOutPunch(punch);
+      setShiftEnd(end);
+    } catch (err: any) {
+      alert(err.message || "Failed to submit punch");
+    }
   };
 
-  const shiftStatus = getShiftStatus();
-
-  // Render punch card
-  const renderPunchCard = ({ label }: { label: string; order?: number }) => {
-    const completed = isPunchCompleted(label);
-    const punch = punches.find(p => p.label === label);
-    const isNext = !completed && getNextPunchLabel() === label;
-
-    return (
-      <div
-        key={label}
-        className={`relative rounded-2xl p-5 transition-all ${
-          completed
-            ? "bg-emerald-50 border-2 border-emerald-200"
-            : isNext
-            ? "bg-white border-2 border-emerald-400 shadow-lg"
-            : "bg-white border border-zinc-200"
-        }`}
-        onClick={() => !completed && handleOpenPunchSheet(label)}
-        style={{ cursor: completed ? "default" : "pointer" }}
-      >
-        {/* Status indicator */}
-        <div className="absolute top-3 right-3">
-          {completed && (
-            <span className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-semibold">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-              Done
-            </span>
-          )}
-          {isNext && !completed && (
-            <span className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500 text-white text-xs font-semibold animate-pulse">
-              <span className="h-1.5 w-1.5 rounded-full bg-white/50 animate-pulse" />
-              Next
-            </span>
-          )}
-        </div>
-
-        {/* Punch label */}
-        <div className="mb-3">
-          <span className={`inline-block px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wider ${
-            completed ? "bg-emerald-100 text-emerald-700" : "bg-zinc-100 text-zinc-600"
-          }`}>
-            {label}
-          </span>
-        </div>
-
-        {/* Time display */}
-        <div className="font-mono text-2xl font-bold tabular-nums text-zinc-900">
-          {completed && punch ? punch.time : "--:--:--"}
-        </div>
-
-        {/* Date */}
-        <div className="text-xs text-zinc-500 mt-1">
-          {completed && punch
-            ? new Date(punch.iso).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })
-            : "Not recorded"}
-        </div>
-
-        {/* Site info */}
-        {completed && punch && punch.siteName && (
-          <div className="mt-2 text-xs text-zinc-500 flex items-center gap-1">
-            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-            {punch.siteName}
-          </div>
-        )}
-
-        {/* Click hint */}
-        {!completed && isNext && (
-          <div className="mt-3 text-xs text-emerald-600 font-medium">
-            Tap to punch
-          </div>
-        )}
-      </div>
-    );
-  };
+  /* -------------------------------------------------------------------------- */
+  /* Page                                                                       */
+  /* -------------------------------------------------------------------------- */
 
   if (authLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-zinc-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-4 border-emerald-500 border-t-transparent" />
+      <div className="flex min-h-screen items-center justify-center bg-zinc-50">
+        <div className="h-12 w-12 animate-spin rounded-full border-4 border-blue-800 border-t-transparent" />
       </div>
     );
   }
 
   if (!user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-zinc-50">
+      <div className="flex min-h-screen items-center justify-center bg-zinc-50">
         <p className="text-zinc-500">Please log in</p>
       </div>
     );
   }
 
+  const displayName = employeeName || user.user_metadata?.full_name || user.email;
+
   return (
-    <div className="min-h-screen bg-zinc-50 pb-12">
-      {/* Header */}
-      <header className="bg-white border-b border-zinc-200 sticky top-0 z-10">
-        <div className="max-w-6xl mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-bold text-zinc-900">{pageTitle}</h1>
-              <p className="text-sm text-zinc-500 mt-1">
-                {user.user_metadata?.full_name || user.email} • {user.user_metadata?.role_name || user.user_metadata?.role || 'Employee'}
-              </p>
-            </div>
-            <div className="text-right">
-              <div className={`font-mono text-lg font-semibold ${shiftStatus.color}`}>
-                {shiftStatus.text}
-              </div>
-              <div className="text-xs text-zinc-400">
-                {new Date().toLocaleDateString([], { weekday: "long", year: "numeric", month: "long", day: "numeric" })}
-              </div>
+    <>
+      {/* ───────── Page header ───────── */}
+      <header className="border-b border-zinc-200 bg-white">
+        <div className="mx-auto flex max-w-7xl items-start justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold text-zinc-900 sm:text-2xl">{pageTitle}</h1>
+            <p className="mt-1 truncate text-sm text-zinc-500">
+              {displayName}
+              {employeeId ? ` • ${employeeId}` : ""}
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-col items-end gap-1.5">
+            <StatusPill phase={phase} />
+            <div className="text-xs text-zinc-400">
+              {now.toLocaleDateString([], {
+                weekday: "long",
+                year: "numeric",
+                month: "long",
+                day: "numeric",
+              })}
             </div>
           </div>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="max-w-6xl mx-auto px-4 py-6">
-        {/* Punch Cards Grid */}
-        <section className="mb-8">
-          <h2 className="text-lg font-semibold text-zinc-900 mb-4 flex items-center gap-2">
-            <svg className="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            Time Entries
-          </h2>
+      {/* ───────── Main ───────── */}
+      <main className="mx-auto flex min-h-[calc(100dvh-9rem)] max-w-7xl flex-col px-4 pt-4 sm:px-6 sm:pt-6 lg:min-h-0 lg:px-8 lg:pt-8 lg:pb-12">
+        <div className="grid gap-4 lg:grid-cols-5 lg:gap-6">
+          {/* HERO: timer, stats and (on desktop) the actions */}
+          <section className={`${CARD} flex flex-col p-5 sm:p-6 lg:col-span-3 lg:p-8`}>
+            <div className="text-center lg:text-left">
+              <div className="text-xs font-medium uppercase tracking-wide text-zinc-500">
+                {phase === "idle" ? "Current time" : phase === "done" ? "Total worked" : "Time on shift"}
+              </div>
+              <div className="mono mt-2 text-5xl font-semibold tracking-tight text-zinc-900">
+                {phase === "idle"
+                  ? now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+                  : fmtHM(shiftHours)}
+              </div>
+              <p className="mt-2 text-sm text-zinc-500">{heroSubtext}</p>
+            </div>
 
-          {isLoading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-              {PUNCH_LABELS.map(({ label }, index) => (
-                <div key={`skeleton-${label}-${index}`} className="rounded-2xl p-5 bg-white border border-zinc-200 animate-pulse">
-                  <div className="h-5 w-20 bg-zinc-200 rounded mb-3" />
-                  <div className="h-10 w-24 bg-zinc-200 rounded" />
-                  <div className="h-4 w-32 bg-zinc-200 rounded mt-1" />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-              {PUNCH_LABELS.map(renderPunchCard)}
-            </div>
-          )}
+            {shiftStart && (
+              <div className="mt-6 grid grid-cols-3 gap-2 sm:gap-3">
+                <Stat label="Worked" value={fmtHM(shiftHours)} />
+                <Stat label="Breaks" value={fmtHM(breakHours)} />
+                <Stat
+                  label={shiftEnd ? "Ended" : "Started"}
+                  value={fmtTime(shiftEnd || shiftStart)}
+                />
+              </div>
+            )}
 
-          {/* Empty state / all complete message */}
-          {punches.length === 0 && !isLoading && (
-            <div className="text-center py-12 bg-white rounded-2xl border border-zinc-200">
-              <svg className="mx-auto h-12 w-12 text-zinc-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              <p className="mt-4 text-zinc-500">No active shift. Tap "AM IN" to start your day.</p>
-            </div>
-          )}
-
-          {getNextPunchLabel() === null && punches.length > 0 && !isLoading && (
-            <div className="text-center py-8 bg-emerald-50 rounded-2xl border border-emerald-200 mt-4">
-              <svg className="mx-auto h-10 w-10 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              <p className="mt-3 text-emerald-700 font-medium">All time entries complete for this shift!</p>
-              <p className="text-sm text-emerald-600">Next shift will start tomorrow.</p>
-            </div>
-          )}
-        </section>
-
-        {/* Shift Summary */}
-        {punches.length > 0 && (
-          <section className="bg-white rounded-2xl border border-zinc-200 p-5">
-            <h3 className="text-lg font-semibold text-zinc-900 mb-4 flex items-center gap-2">
-              <svg className="w-5 h-5 text-zinc-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-              </svg>
-              Shift Summary
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {PUNCH_LABELS.map(({ label }) => {
-                const punch = punches.find(p => p.label === label);
-                if (!punch) return null;
-                return (
-                  <div key={label} className="flex items-center justify-between py-2 border-b border-zinc-100 last:border-0">
-                    <span className="text-sm font-medium text-zinc-600 uppercase tracking-wider">{label}</span>
-                    <div className="text-right">
-                      <div className="font-mono font-semibold text-zinc-900">{punch.time}</div>
-                      <div className="text-xs text-zinc-500">{punch.siteName || "Unknown site"}</div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            {/* Desktop actions (inline) */}
+            {phase !== "done" && (
+              <div className="mt-auto hidden pt-8 lg:block">
+                <Actions phase={phase} breakDone={!!breakInPunch} onAction={setActiveSheet} />
+              </div>
+            )}
           </section>
-        )}
 
-        {/* Refresh button */}
-        <div className="mt-6 text-center">
-          <button
-            onClick={loadActiveShift}
-            disabled={isLoading}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-zinc-300 text-zinc-700 font-medium hover:bg-zinc-50 transition-colors disabled:opacity-50"
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-            Refresh
-          </button>
-          <p className="mt-2 text-xs text-zinc-400">Last updated: {lastRefresh.toLocaleTimeString()}</p>
+          {/* SIDE: today's timeline */}
+          <aside className={`${CARD} p-4 sm:p-5 lg:col-span-2`}>
+            <div className="mb-2 flex items-center justify-between px-2">
+              <h2 className="text-base font-semibold text-zinc-900">Today&apos;s punches</h2>
+              <button
+                type="button"
+                onClick={loadActiveShift}
+                disabled={isLoading}
+                aria-label="Refresh"
+                title={`Last updated ${lastRefresh.toLocaleTimeString()}`}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-100 disabled:opacity-50"
+              >
+                <svg
+                  className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`}
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                  />
+                </svg>
+                <span className="hidden sm:inline">{lastRefresh.toLocaleTimeString()}</span>
+              </button>
+            </div>
+            <Timeline
+              punchByLabel={punchByLabel}
+              nextLabel={nextLabel}
+              onPreview={setPreviewPunch}
+            />
+          </aside>
         </div>
+
+        {/* Mobile actions (sticky bar in the thumb zone) */}
+        {phase !== "done" && (
+          <div className="sticky bottom-0 z-10 -mx-4 mt-auto border-t border-zinc-200 bg-white/90 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:-mx-6 sm:px-6 lg:hidden">
+            <div className="mx-auto max-w-md">
+              <Actions phase={phase} breakDone={!!breakInPunch} onAction={setActiveSheet} />
+            </div>
+          </div>
+        )}
       </main>
+
+      {/* Selfie Preview Modal: bottom sheet on mobile, centered dialog on desktop */}
+      {previewPunch && (
+        <div
+          className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 sm:items-center sm:p-4"
+          onClick={() => setPreviewPunch(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="w-full max-w-md overflow-hidden rounded-t-2xl bg-white sm:rounded-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {punchPhoto(previewPunch) ? (
+              <img
+                src={punchPhoto(previewPunch)}
+                alt={`${previewPunch.label} selfie`}
+                className="max-h-[60vh] w-full object-cover"
+              />
+            ) : (
+              <div className="flex h-56 items-center justify-center bg-zinc-100 text-sm text-zinc-400">
+                No photo available
+              </div>
+            )}
+            <div className="space-y-1 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              <div className="font-semibold">{labelCase(previewPunch.label)}</div>
+              <div className="text-sm text-zinc-500">
+                {new Date(previewPunch.iso).toLocaleString([], {
+                  weekday: "short",
+                  month: "short",
+                  day: "numeric",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+              </div>
+              <div
+                className={`text-sm font-medium ${
+                  previewPunch.siteName ? "text-zinc-600" : "text-amber-600"
+                }`}
+              >
+                {previewPunch.siteName || "Outside site"}
+              </div>
+              {previewPunch.lat != null && previewPunch.lng != null && (
+                <div className="mono text-xs text-zinc-400">
+                  {Number(previewPunch.lat).toFixed(5)}, {Number(previewPunch.lng).toFixed(5)}
+                  {previewPunch.accuracy != null &&
+                    ` · ±${Math.round(Number(previewPunch.accuracy))}m`}
+                </div>
+              )}
+              <ActionButton
+                onClick={() => setPreviewPunch(null)}
+                variant="secondary"
+                className="mt-3"
+              >
+                Close
+              </ActionButton>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Selfie Punch Sheet Modal */}
       {activeSheet && (
         <SelfiePunchSheet
-          label={activeSheet}
-          sites={sites.length > 0 ? sites : [{ name: "RILCO Office", lat: 14.5834, lng: 121.0512 }]}
+          label={activeSheet as ClockAction}
+          sites={sites.length > 0 ? sites : [DEFAULT_SITE]}
           radiusM={200}
-          enforceGeofence={true}
-          employeeId={user.id}
-          employeeName={user.user_metadata?.full_name || user.email}
-          onCancel={handleCancelSheet}
-          onConfirm={handlePunchSubmit}
+          enforceGeofence={false}
+          employeeId={formattedEmployeeId}
+          employeeName={displayName}
+          onCancel={() => setActiveSheet(null)}
+          onConfirm={(p) => {
+            if (activeSheet === "TIME IN") timeIn(p);
+            else if (activeSheet === "BREAK OUT") startBreak(p);
+            else if (activeSheet === "BREAK IN") endBreak(p);
+            else if (activeSheet === "TIME OUT") timeOut(p);
+            setActiveSheet(null);
+          }}
         />
       )}
-    </div>
+    </>
   );
 }

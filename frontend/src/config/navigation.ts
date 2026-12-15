@@ -18,9 +18,9 @@ export const navigation: Record<Role, NavItem[]> = {
   ].map(([label, to, icon]) => ({ label, to, icon })),
   safety: [
     ["Live Roster", "/safety", "fa-helmet-safety"],
-    ["My DTR", "/employee/dtr", "fa-clock"],
-    ["Safety Procedures", "/employee/procedures", "fa-shield-halved"],
-    ["My Profile", "/employee/profile", "fa-user"],
+    ["My DTR", "/safety/dtr", "fa-clock"],
+    ["Safety Procedures", "/safety/procedures", "fa-shield-halved"],
+    ["My Profile", "/safety/profile", "fa-user"],
   ].map(([label, to, icon]) => ({ label, to, icon })),
   driver: [
     ["Home", "/driver", "fa-house"],

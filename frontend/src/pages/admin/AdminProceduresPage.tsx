@@ -67,9 +67,9 @@ export default function AdminProceduresPage() {
           placeholder="Search procedures..."
         />
       </div>
-      <Card className="overflow-hidden">
+      <Card className="scrollbar-thin max-h-[600px] overflow-y-auto overflow-x-hidden">
         <table className="w-full text-left text-sm">
-          <thead className="bg-zinc-900 text-[10px] uppercase tracking-widest text-white">
+          <thead className="sticky top-0 z-10 bg-zinc-900 text-[10px] uppercase tracking-widest text-white">
             <tr>
               <th className="px-5 py-4">Procedure</th>
               <th>Department</th>

@@ -111,7 +111,7 @@ export default function AppRoutes() {
       </Route>
 
       <Route exact path="/employee/leave">
-        <RoleRoute roles={['Admin', 'Office Staff', 'Safety Officer']}>
+        <RoleRoute roles={['Admin', 'Office Staff', 'Warehouse Staff', 'Safety Officer']}>
           <PortalLayout role="employee">
             <EmployeeLeavePage />
           </PortalLayout>
@@ -149,20 +149,28 @@ export default function AppRoutes() {
 
       <Route exact path="/safety/dtr">
         <RoleRoute roles={['Safety Officer']}>
-          <PortalLayout role="employee">
-            <SafetyOfficerDTRPage />
+          <PortalLayout role="safety">
+            <EmployeeDTRPage pageTitle="My Time Clock" />
           </PortalLayout>
         </RoleRoute>
       </Route>
 
       <Route exact path="/safety/procedures">
         <RoleRoute roles={['Safety Officer', 'Admin']}>
-          <PortalLayout role="employee">
+          <PortalLayout role="safety">
             <EmployeeProceduresPage
               pageTitle="Safety Procedures"
               subtitle="Create, manage, and distribute safety protocols and procedures"
               canManageProcedures={true}
             />
+          </PortalLayout>
+        </RoleRoute>
+      </Route>
+
+      <Route exact path="/safety/profile">
+        <RoleRoute roles={['Safety Officer']}>
+          <PortalLayout role="safety">
+            <EmployeeProfilePage />
           </PortalLayout>
         </RoleRoute>
       </Route>

@@ -20,7 +20,6 @@ export default function Sidebar({
         {items.map((item) => (
           <NavLink
             key={item.to}
-            exact={item.to === `/${role}`}
             to={item.to}
             className="flex items-center gap-3 rounded-lg px-3 py-2 text-zinc-600"
             activeClassName="bg-zinc-900 text-white"

@@ -28,7 +28,7 @@ export default function EmployeeLayout({
   return (
     <div className="min-h-screen bg-zinc-50">
       <Header
-        title="RILCO SYS"
+        title="RILCO BUILDERS"
         subtitle={roleLabel}
         role={roleLabel}
         name={name}
