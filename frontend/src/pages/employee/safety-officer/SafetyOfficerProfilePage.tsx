@@ -4,7 +4,6 @@ import { Badge, Button, Card, Input, Label } from "../../../components/common/ui
 export default function SafetyOfficerProfilePage() {
   return (
     <PageShell
-      persona="employee"
       title="My Profile"
       subtitle="Manage your personal information and safety certifications"
     >

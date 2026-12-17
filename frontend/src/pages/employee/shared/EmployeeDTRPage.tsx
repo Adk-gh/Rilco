@@ -13,14 +13,23 @@ import { Icon } from "../../../components/common/ui";
 type EmployeeDTRPageProps = {
   /** Optional site override - if not provided, will fetch from backend based on role */
   sites?: Site[];
-  /** Role-specific title */
-  pageTitle?: string;
 };
 
 /** Punch types for office/warehouse staff */
 type ClockAction = "TIME IN" | "BREAK OUT" | "BREAK IN" | "TIME OUT";
 
 type Phase = "idle" | "working" | "break" | "done";
+
+/** A completed TIME IN → TIME OUT stint from an earlier shift today. */
+type PriorStint = {
+  tin: Date;
+  tout: Date;
+  hours: number;
+  /** TIME OUT was inserted by an admin override (no selfie/GPS) */
+  adminClosed: boolean;
+  /** Review queue state of the closing TIME OUT */
+  reviewStatus: string | null;
+};
 
 /* -------------------------------------------------------------------------- */
 /* Constants                                                                  */
@@ -140,7 +149,14 @@ function Actions({
   breakDone: boolean;
   onAction: (a: ClockAction) => void;
 }) {
-  if (phase === "done") return null;
+  if (phase === "done") {
+    return (
+      <ActionButton onClick={() => onAction("TIME IN")}>
+        <Icon name="fa-camera" />
+        Start another shift
+      </ActionButton>
+    );
+  }
 
   if (phase === "idle") {
     return (
@@ -279,7 +295,6 @@ function Timeline({
 
 export default function EmployeeDTRPage({
   sites: overrideSites,
-  pageTitle = "Daily Time Record",
 }: EmployeeDTRPageProps) {
   const { user, loading: authLoading } = useAuth();
 
@@ -308,6 +323,9 @@ export default function EmployeeDTRPage({
   const [breakInPunch, setBreakInPunch] = useState<Punch | null>(null);
   const [outPunch, setOutPunch] = useState<Punch | null>(null);
 
+  // Completed shifts from earlier today (split-shift support)
+  const [priorStints, setPriorStints] = useState<PriorStint[]>([]);
+
   const [previewPunch, setPreviewPunch] = useState<Punch | null>(null);
   const [, setTick] = useState(0);
 
@@ -333,6 +351,45 @@ export default function EmployeeDTRPage({
       setBreakOutPunch(null);
       setBreakInPunch(null);
       setOutPunch(null);
+      setPriorStints([]);
+
+      // Also fetch today's full punch list to show completed shifts
+      // from earlier today (split-shift support). Best-effort: if it
+      // fails the page still works without the "Earlier today" line.
+      try {
+        const today = new Date();
+        const localToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+        const allToday = await dtrService.getPunches(localToday);
+
+        // Pair TIME IN → TIME OUT chronologically; pairs fully closed
+        // BEFORE the current active shift are prior stints.
+        const tins: Date[] = [];
+        const closed: PriorStint[] = [];
+        for (const p of allToday) {
+          if (p.label === "TIME IN") {
+            tins.push(new Date(p.iso));
+          } else if (p.label === "TIME OUT") {
+            const tin = tins.shift();
+            if (tin)
+              closed.push({
+                tin,
+                tout: new Date(p.iso),
+                hours: (new Date(p.iso).getTime() - tin.getTime()) / 3_600_000,
+                adminClosed: !!p.adminInserted,
+                reviewStatus: p.reviewStatus ?? null,
+              });
+          }
+        }
+        // Stints that closed before the active shift started (or all of
+        // them when no shift is active) count as "earlier today".
+        const cutoff = data.activeShift && loadedPunches.length
+          ? new Date(loadedPunches[0].iso).getTime()
+          : Infinity;
+        const stints = closed.filter((s) => s.tout.getTime() < cutoff);
+        setPriorStints(stints);
+      } catch (e) {
+        console.error("Failed to load today's punches:", e);
+      }
 
       // Rebuild state from loaded punches
       for (const p of loadedPunches) {
@@ -558,19 +615,16 @@ export default function EmployeeDTRPage({
 
   return (
     <>
-      {/* ───────── Page header ───────── */}
+      {/* ───────── Status strip (page title lives in the sticky header) ───────── */}
       <header className="border-b border-zinc-200 bg-white">
-        <div className="mx-auto flex max-w-7xl items-start justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
-          <div className="min-w-0">
-            <h1 className="text-xl font-bold text-zinc-900 sm:text-2xl">{pageTitle}</h1>
-            <p className="mt-1 truncate text-sm text-zinc-500">
-              {displayName}
-              {employeeId ? ` • ${employeeId}` : ""}
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-col items-end gap-1.5">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+          <p className="truncate text-sm font-medium text-zinc-600">
+            {displayName}
+            {employeeId ? ` • ${employeeId}` : ""}
+          </p>
+          <div className="flex shrink-0 items-center gap-3">
             <StatusPill phase={phase} />
-            <div className="text-xs text-zinc-400">
+            <div className="hidden text-xs text-zinc-400 sm:block">
               {now.toLocaleDateString([], {
                 weekday: "long",
                 year: "numeric",
@@ -610,12 +664,69 @@ export default function EmployeeDTRPage({
               </div>
             )}
 
-            {/* Desktop actions (inline) */}
-            {phase !== "done" && (
-              <div className="mt-auto hidden pt-8 lg:block">
-                <Actions phase={phase} breakDone={!!breakInPunch} onAction={setActiveSheet} />
+            {/* Earlier completed shifts today (split-shift support) */}
+            {priorStints.length > 0 && (
+              <div className="mt-4 rounded-xl bg-zinc-50 px-4 py-3">
+                <div className="flex items-baseline justify-between">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                    Earlier today
+                  </div>
+                  <div className="text-xs text-zinc-400">
+                    {priorStints.length} {priorStints.length === 1 ? "shift" : "shifts"} ·{" "}
+                    {fmtHM(priorStints.reduce((acc, s) => acc + s.hours, 0))} total
+                  </div>
+                </div>
+                <div className="mt-2 space-y-1.5">
+                  {priorStints.map((s, i) => (
+                    <div
+                      key={`${s.tin.getTime()}-${i}`}
+                      className="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 ring-1 ring-zinc-100"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-zinc-400">#{i + 1}</span>
+                        <span className="font-mono text-sm text-zinc-800">
+                          {fmtTime(s.tin)} – {fmtTime(s.tout)}
+                        </span>
+                        {s.adminClosed && (
+                          <span
+                            className="rounded bg-violet-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-violet-700"
+                            title="Your TIME OUT was recorded by an admin — no selfie or GPS"
+                          >
+                            Admin
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {s.reviewStatus === "approved" && (
+                          <span
+                            className="rounded bg-emerald-50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-700"
+                            title="Approved by admin"
+                          >
+                            Approved
+                          </span>
+                        )}
+                        {s.reviewStatus === "rejected" && (
+                          <span
+                            className="rounded bg-rose-50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-rose-700"
+                            title="Rejected by admin — talk to your supervisor"
+                          >
+                            Rejected
+                          </span>
+                        )}
+                        <span className="font-mono text-sm font-medium text-zinc-600">
+                          {fmtHM(s.hours)}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
+
+            {/* Desktop actions (inline) */}
+            <div className="mt-auto hidden pt-8 lg:block">
+              <Actions phase={phase} breakDone={!!breakInPunch} onAction={setActiveSheet} />
+            </div>
           </section>
 
           {/* SIDE: today's timeline */}
@@ -655,13 +766,11 @@ export default function EmployeeDTRPage({
         </div>
 
         {/* Mobile actions (sticky bar in the thumb zone) */}
-        {phase !== "done" && (
-          <div className="sticky bottom-0 z-10 -mx-4 mt-auto border-t border-zinc-200 bg-white/90 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:-mx-6 sm:px-6 lg:hidden">
-            <div className="mx-auto max-w-md">
-              <Actions phase={phase} breakDone={!!breakInPunch} onAction={setActiveSheet} />
-            </div>
+        <div className="sticky bottom-0 z-10 -mx-4 mt-auto border-t border-zinc-200 bg-white/90 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:-mx-6 sm:px-6 lg:hidden">
+          <div className="mx-auto max-w-md">
+            <Actions phase={phase} breakDone={!!breakInPunch} onAction={setActiveSheet} />
           </div>
-        )}
+        </div>
       </main>
 
       {/* Selfie Preview Modal: bottom sheet on mobile, centered dialog on desktop */}

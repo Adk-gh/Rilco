@@ -31,10 +31,7 @@ const reports = [
 ];
 export default function AdminReportsPage() {
   return (
-    <PageShell
-      title="Reports & Exports"
-      subtitle="Generate operational and payroll-ready reports"
-    >
+    <PageShell>
       <div className="grid gap-5 md:grid-cols-2">
         {reports.map((r) => (
           <Card key={r.title} className="p-6">

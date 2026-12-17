@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { useAuth } from "../contexts/AuthContext";
 
 import Header from "../components/layout/Header";
 import Sidebar from "../components/layout/Sidebar";
+import { useUserIdentity } from "../hooks/useUserIdentity";
 
 interface AdminLayoutProps {
   children: ReactNode;
@@ -11,9 +11,7 @@ interface AdminLayoutProps {
 export default function AdminLayout({
   children,
 }: AdminLayoutProps) {
-  const { user } = useAuth();
-
-  const name = user?.user_metadata?.full_name || "Administrator";
+  const { name, role } = useUserIdentity("Administrator", "Administrator");
   const initials = name
     .split(" ")
     .map((n) => n[0])
@@ -27,9 +25,7 @@ export default function AdminLayout({
     // own its scrolling: fixed-height column, scrollable sidebar and main.
     <div className="flex h-screen flex-col overflow-hidden bg-zinc-50">
       <Header
-        title="RILCO BUILDERS"
-        subtitle="Administration"
-        role="Administrator"
+        role={role}
         name={name}
         initials={initials}
       />

@@ -4,7 +4,6 @@ import { Badge, Button, Card, Icon, Input, Select } from "../../../components/co
 export default function SafetyOfficerProceduresPage() {
   return (
     <PageShell
-      persona="employee"
       title="Safety Procedures"
       subtitle="Create, manage, and distribute safety protocols and procedures"
     >

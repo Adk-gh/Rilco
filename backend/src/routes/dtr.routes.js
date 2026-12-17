@@ -36,6 +36,13 @@ router.get('/punches/active', dtrController.getActiveShiftPunches);
 router.get('/punches/review', requireRole('Admin', 'Supervisor'), dtrController.getPunchesForReview);
 router.patch('/punches/:id/review', requireRole('Admin', 'Supervisor'), dtrController.reviewPunch);
 
+// Admin override: close an employee's open (stale) shift by inserting a TIME OUT
+router.post('/punches/close-shift', requireRole('Admin', 'Supervisor'), dtrController.closeShift);
+
+// Admin edit of an existing punch's time/label (audited in dtr_edit_log)
+router.patch('/punches/:id/edit', requireRole('Admin'), dtrController.editPunch);
+router.get('/punches/edits', requireRole('Admin'), dtrController.getEditLog);
+
 // Get sites for current user's role (for geofencing)
 router.get('/sites', dtrController.getSites);
 

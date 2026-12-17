@@ -52,6 +52,18 @@ export const employeeService = {
     const { roles } = await api.getRoles();
     return roles || [];
   },
+
+  /** Next auto-assigned ID from the server (EMP-###### / WRK-######) */
+  async getNextId(prefix: 'EMP' | 'WRK'): Promise<string> {
+    const { next_id } = await api.getNextEmployeeId(prefix);
+    return next_id;
+  },
+
+  /** Workers roster — Admin gets all, Safety Officer gets their assigned workers */
+  async getSafetyWorkers(): Promise<Employee[]> {
+    const { workers } = await api.getSafetyWorkers();
+    return workers || [];
+  },
 };
 
 export default employeeService;

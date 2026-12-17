@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { useAuth } from "../contexts/AuthContext";
 
 import Header from "../components/layout/Header";
 import Sidebar from "../components/layout/Sidebar";
+import { useUserIdentity } from "../hooks/useUserIdentity";
 
 interface EmployeeLayoutProps {
   children: ReactNode;
@@ -13,9 +13,10 @@ export default function EmployeeLayout({
   children,
   role = "employee",
 }: EmployeeLayoutProps) {
-  const { user } = useAuth();
-
-  const name = user?.user_metadata?.full_name || "Employee";
+  const { name, role: profileRole } = useUserIdentity(
+    "Employee",
+    role === "safety" ? "Safety Officer" : "Employee"
+  );
   const initials = name
     .split(" ")
     .map((n) => n[0])
@@ -23,22 +24,23 @@ export default function EmployeeLayout({
     .toUpperCase()
     .slice(0, 2);
 
-  const roleLabel = role === "safety" ? "Safety Officer" : "Employee";
-
   return (
-    <div className="min-h-screen bg-zinc-50">
+    // Ionic's structure.css locks <body> (position:fixed; overflow:hidden),
+    // so the document itself can never scroll. This layout must therefore
+    // own its scrolling: fixed-height column, scrollable sidebar and main.
+    <div className="flex h-screen flex-col overflow-hidden bg-zinc-50">
       <Header
-        title="RILCO BUILDERS"
-        subtitle={roleLabel}
-        role={roleLabel}
+        role={profileRole}
         name={name}
         initials={initials}
       />
 
-      <div className="flex min-h-[calc(100vh-80px)]">
-        <Sidebar role={role} />
+      <div className="flex min-h-0 flex-1">
+        <div className="min-h-0 shrink-0 overflow-y-auto scrollbar-thin">
+          <Sidebar role={role} />
+        </div>
 
-        <main className="min-w-0 flex-1 overflow-x-hidden p-6">
+        <main className="scrollbar-thin min-w-0 flex-1 overflow-y-auto p-6">
           {children}
         </main>
       </div>

@@ -79,6 +79,17 @@ function ActionButton({
 
 type ClockAction = "TIME IN" | "BREAK OUT" | "BREAK IN" | "TIME OUT";
 
+/** A completed TIME IN → TIME OUT stint from an earlier shift today. */
+type PriorStint = {
+  tin: Date;
+  tout: Date;
+  hours: number;
+  /** TIME OUT was inserted by an admin override (no selfie/GPS) */
+  adminClosed: boolean;
+  /** Review queue state of the closing TIME OUT */
+  reviewStatus: string | null;
+};
+
 /* -------------------------------------------------------------------------- */
 /* Helpers                                                                    */
 /* -------------------------------------------------------------------------- */
@@ -209,8 +220,14 @@ export default function DriverDTRDashboardPage() {
   const [breakInPunch, setBreakInPunch] = useState<Punch | null>(null);
   const [outPunch, setOutPunch] = useState<Punch | null>(null);
 
+  // Completed shifts from earlier today (split-shift support)
+  const [priorStints, setPriorStints] = useState<PriorStint[]>([]);
+
   const [selfieFor, setSelfieFor] = useState<ClockAction | null>(null);
   const [previewPunch, setPreviewPunch] = useState<Punch | null>(null);
+
+  // Bumped after a new TIME IN so the loader re-fetches the fresh shift + trips
+  const [reloadKey, setReloadKey] = useState(0);
 
   // Trip / project tracking
   const [legs, setLegs] = useState<Array<{ id: string | number; project: string; location: string; start: Date; end?: Date }>>([]);
@@ -230,6 +247,18 @@ export default function DriverDTRDashboardPage() {
     // Load Punches - fetch active shift (across dates if needed)
     dtrService.getActiveShiftPunches().then((result) => {
       const { punches, activeShift } = result;
+
+      // Reset local state first (so a re-opened shift starts fresh)
+      setInPunch(null);
+      setBreakOutPunch(null);
+      setBreakInPunch(null);
+      setOutPunch(null);
+      setShiftStart(null);
+      setShiftEnd(null);
+      setBreakStart(null);
+      setBreakEnd(null);
+      setTotalBreakMs(0);
+      setPriorStints([]);
 
       for (const p of punches) {
         const label = p.label as ClockAction;
@@ -252,6 +281,32 @@ export default function DriverDTRDashboardPage() {
           setShiftEnd(new Date(p.iso));
         }
       }
+
+      // Derive completed shifts from earlier today (split-shift support).
+      // Best-effort: if it fails the page still works without the line.
+      dtrService.getPunches().then((allToday) => {
+        const tins: Date[] = [];
+        const closed: PriorStint[] = [];
+        for (const p of allToday) {
+          if (p.label === "TIME IN") {
+            tins.push(new Date(p.iso));
+          } else if (p.label === "TIME OUT") {
+            const tin = tins.shift();
+            if (tin)
+              closed.push({
+                tin,
+                tout: new Date(p.iso),
+                hours: (new Date(p.iso).getTime() - tin.getTime()) / 3_600_000,
+                adminClosed: !!p.adminInserted,
+                reviewStatus: p.reviewStatus ?? null,
+              });
+          }
+        }
+        const cutoff = activeShift && punches.length
+          ? new Date(punches[0].iso).getTime()
+          : Infinity;
+        setPriorStints(closed.filter((s) => s.tout.getTime() < cutoff));
+      }).catch((e) => console.error("Failed to load today's punches:", e));
 
       // If no active shift from server but we have a shiftStart from previous session,
       // keep the local state (handles edge cases)
@@ -354,7 +409,7 @@ export default function DriverDTRDashboardPage() {
         setActiveLeg(null);
       }
     }).catch(console.error);
-  }, [user?.id]);
+  }, [user?.id, reloadKey]);
 
   /* -------------------------------------------------------------------------- */
   /* Live clock (re-render every second so timers update)                       */
@@ -469,6 +524,8 @@ export default function DriverDTRDashboardPage() {
       setBreakEnd(null);
       setBreakOutPunch(null);
       setBreakInPunch(null);
+      // Re-fetch trips for the fresh shift
+      setReloadKey((k) => k + 1);
     } catch (err: any) {
       alert(err.message || "Failed to submit punch");
     }
@@ -727,12 +784,81 @@ export default function DriverDTRDashboardPage() {
             <p className="mt-1 text-sm text-zinc-500">
               Breaks: {fmtHM(totalBreakMs / 3_600_000)}
             </p>
+
+            {/* Earlier completed shifts today (split-shift support) */}
+            {priorStints.length > 0 && (
+              <div className="mt-4 rounded-xl bg-zinc-50 px-4 py-3">
+                <div className="flex items-baseline justify-between">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                    Earlier today
+                  </div>
+                  <div className="text-xs text-zinc-400">
+                    {priorStints.length} {priorStints.length === 1 ? "shift" : "shifts"} ·{" "}
+                    {fmtHM(priorStints.reduce((acc, s) => acc + s.hours, 0))} total
+                  </div>
+                </div>
+                <div className="mt-2 space-y-1.5">
+                  {priorStints.map((s, i) => (
+                    <div
+                      key={`${s.tin.getTime()}-${i}`}
+                      className="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 ring-1 ring-zinc-100"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-zinc-400">#{i + 1}</span>
+                        <span className="font-mono text-sm text-zinc-800">
+                          {fmtTime(s.tin)} – {fmtTime(s.tout)}
+                        </span>
+                        {s.adminClosed && (
+                          <span
+                            className="rounded bg-violet-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-violet-700"
+                            title="Your TIME OUT was recorded by an admin — no selfie or GPS"
+                          >
+                            Admin
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {s.reviewStatus === "approved" && (
+                          <span
+                            className="rounded bg-emerald-50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-700"
+                            title="Approved by admin"
+                          >
+                            Approved
+                          </span>
+                        )}
+                        {s.reviewStatus === "rejected" && (
+                          <span
+                            className="rounded bg-rose-50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-rose-700"
+                            title="Rejected by admin — talk to your supervisor"
+                          >
+                            Rejected
+                          </span>
+                        )}
+                        <span className="font-mono text-sm font-medium text-zinc-600">
+                          {fmtHM(s.hours)}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="mt-5">
               <PunchList
                 punches={[inPunch, breakOutPunch, breakInPunch, outPunch]}
                 onPreview={setPreviewPunch}
               />
             </div>
+
+            <ActionButton
+              onClick={() => setSelfieFor("TIME IN")}
+              variant="primary"
+              className="mt-5"
+            >
+              <Icon name="fa-camera" />
+              Start another shift
+            </ActionButton>
           </Card>
         )}
 

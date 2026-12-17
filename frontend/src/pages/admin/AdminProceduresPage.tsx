@@ -26,10 +26,7 @@ export default function AdminProceduresPage() {
     e.currentTarget.reset();
   };
   return (
-    <PageShell
-      title="Procedures"
-      subtitle="Publish and maintain company procedures"
-    >
+    <PageShell>
       <Card className="mb-6 p-5">
         <h2 className="mb-4 font-bold">Add New Procedure</h2>
         <form

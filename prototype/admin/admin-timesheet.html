@@ -217,7 +217,10 @@
                 <th colspan="2" class="px-5 py-2 border-b border-r border-zinc-200 font-semibold text-center text-zinc-900 bg-zinc-50/50">Afternoon Shift</th>
                 <th colspan="2" class="px-5 py-2 border-b border-r border-zinc-200 font-semibold text-center text-orange-600 bg-zinc-50/50">Overtime</th>
                 <th class="px-5 py-4 border-b border-r border-zinc-200 font-semibold min-w-[280px] bg-zinc-50/50">Trip Details &amp; Notes</th>
-                <th class="px-5 py-4 border-b border-r border-zinc-200 font-semibold text-center min-w-[100px] bg-zinc-50/50">Total Hrs</th>
+                <th class="px-5 py-4 border-b border-r border-zinc-200 font-semibold text-center min-w-[80px] bg-zinc-50/50">Reg Hrs</th>
+                <th class="px-5 py-4 border-b border-r border-zinc-200 font-semibold text-center min-w-[60px] bg-zinc-50/50">OT</th>
+                <th class="px-5 py-4 border-b border-r border-zinc-200 font-semibold text-center min-w-[80px] bg-zinc-50/50">Total</th>
+                <th class="px-5 py-4 border-b border-r border-zinc-200 font-semibold text-center min-w-[60px] bg-zinc-50/50">ND</th>
                 <th class="px-5 py-4 border-b border-zinc-200 font-semibold text-center min-w-[80px] bg-zinc-50/50">Actions</th>
               </tr>
               <!-- Sub Headers -->
@@ -230,7 +233,10 @@
                 <th class="px-5 py-2 border-b border-zinc-100 font-medium text-orange-500/70 bg-zinc-50">Time In</th>
                 <th class="px-5 py-2 border-b border-r border-zinc-100 font-medium text-orange-500/70 text-right bg-zinc-50">Time Out</th>
                 <th class="px-5 py-2 border-b border-r border-zinc-100 bg-zinc-50"></th>
-                <th class="px-5 py-2 border-b border-r border-zinc-100 bg-zinc-50"></th>
+                <th class="px-5 py-2 border-b border-r border-zinc-100 bg-zinc-50 text-center font-medium">Reg Hrs</th>
+                <th class="px-5 py-2 border-b border-r border-zinc-100 bg-zinc-50 text-center font-medium text-orange-500/70">OT Hrs</th>
+                <th class="px-5 py-2 border-b border-r border-zinc-100 bg-zinc-50 text-center font-medium">Total</th>
+                <th class="px-5 py-2 border-b border-r border-zinc-100 bg-zinc-50 text-center font-medium text-blue-500/70">ND</th>
                 <th class="px-5 py-2 border-b border-zinc-100 bg-zinc-50"></th>
               </tr>
             </thead>
@@ -240,7 +246,12 @@
                 <td colspan="8" class="px-5 py-4 text-right font-bold text-[11px] uppercase tracking-widest text-zinc-500 border-r border-zinc-200">Weekly Totals</td>
                 <td class="px-5 py-4 text-center border-r border-zinc-200">
                   <span id="detailModalRegHrs" class="font-bold text-zinc-900 text-[15px] mono">0.0 <span class="text-[10px] font-semibold text-zinc-500 uppercase tracking-widest block mt-0.5">Reg Hrs</span></span>
-                  <span id="detailModalOtHrs" class="font-bold text-orange-600 text-[13px] block mt-2 mono"></span>
+                </td>
+                <td class="px-5 py-4 text-center border-r border-zinc-200">
+                  <span id="detailModalOtHrs" class="font-bold text-orange-600 text-[15px] mono">0.0 <span class="text-[10px] font-semibold text-zinc-500 uppercase tracking-widest block mt-0.5">OT Hrs</span></span>
+                </td>
+                <td class="px-5 py-4 text-center border-r border-zinc-200">
+                  <span id="detailModalNdHrs" class="font-bold text-blue-600 text-[15px] mono">0.0 <span class="text-[10px] font-semibold text-zinc-500 uppercase tracking-widest block mt-0.5">ND Hrs</span></span>
                 </td>
                 <td></td>
               </tr>
@@ -327,16 +338,18 @@
   const summaryEl = document.getElementById('summaryStrip');
 
   function renderSummary(){
-    let totalHrs=0, totalOt=0, totalDeduction=0, projectCount=0;
+    let totalHrs=0, totalOt=0, totalNd=0, totalDeduction=0, projectCount=0;
     employees.forEach(emp=>{
       const c = employeeCalc(emp);
-      totalHrs += c.totalHrs; totalOt += c.totOt; totalDeduction += (c.totalDeduction || 0);
+      totalHrs += c.totalHrs; totalOt += c.totOt; totalNd += c.nytDiff; totalDeduction += (c.totalDeduction || 0);
       projectCount += emp.projects.length;
     });
     const cards = [
       { label:'Employees', value: employees.length, icon:'fa-users', accent:'text-zinc-900' },
       { label:'Project Entries', value: projectCount, icon:'fa-diagram-project', accent:'text-zinc-900' },
-      { label:'Total Hrs (Period)', value: totalHrs.toFixed(2), icon:'fa-clock', accent:'text-zinc-900' },
+      { label:'Reg Hrs', value: (totalHrs - totalOt - totalNd).toFixed(2), icon:'fa-clock', accent:'text-zinc-900' },
+      { label:'Total OT', value: totalOt.toFixed(2), icon:'fa-moon', accent:'text-orange-600' },
+      { label:'Total ND', value: totalNd.toFixed(2), icon:'fa-moon', accent:'text-blue-600' },
       { label:'Total Deductions', value: '₱'+totalDeduction.toFixed(2), icon:'fa-peso-sign', accent:'text-rose-600' },
     ];
     summaryEl.innerHTML = cards.map(c => `
@@ -394,9 +407,10 @@
           ${dateCells}
           <td class="border-r border-zinc-100 p-0"><input type="number" step="0.25" class="ledger-input mono" value="${num(p.adj) || ''}" placeholder="-" data-emp="${emp.id}" data-proj="${idx}" data-field="adj"></td>
           <td class="border-r border-zinc-100 p-0"><input type="number" step="0.25" class="ledger-input mono" value="${num(p.sil) || ''}" placeholder="-" data-emp="${emp.id}" data-proj="${idx}" data-field="sil"></td>
+          <td class="px-3 py-3 border-r border-zinc-100 text-center calc-cell mono" data-regular-hrs="${emp.id}-${idx}">${(calc.totalHrs - num(p.otHrs) - num(p.nytDiff)).toFixed(2)}</td>
+          <td class="px-3 py-3 border-r border-zinc-100 text-center calc-cell mono">${num(p.otHrs).toFixed(2)}</td>
           <td class="px-3 py-3 border-r border-zinc-100 text-center calc-cell mono" data-total-hrs="${emp.id}-${idx}">${calc.totalHrs.toFixed(2)}</td>
-          <td class="border-r border-zinc-100 p-0"><input type="number" step="0.25" class="ledger-input mono" value="${num(p.otHrs) || ''}" placeholder="-" data-emp="${emp.id}" data-proj="${idx}" data-field="otHrs"></td>
-          <td class="border-r border-zinc-100 p-0"><input type="number" step="0.25" class="ledger-input mono" value="${num(p.nytDiff) || ''}" placeholder="-" data-emp="${emp.id}" data-proj="${idx}" data-field="nytDiff"></td>
+          <td class="px-3 py-3 border-r border-zinc-100 text-center calc-cell mono">${num(p.nytDiff).toFixed(2)}</td>
           <td class="px-3 py-3 border-r border-zinc-200 text-center calc-cell mono" data-days-project="${emp.id}-${idx}">${calc.daysWorked}</td>
           ${empLevelCells}
         </tr>`;
@@ -411,11 +425,11 @@
             ${dateHeaders}
             <th class="px-3 py-3 border-b border-r border-zinc-200 font-semibold text-center">ADJ</th>
             <th class="px-3 py-3 border-b border-r border-zinc-200 font-semibold text-center">SIL</th>
+            <th class="px-3 py-3 border-b border-r border-zinc-200 font-semibold text-center min-w-[80px]">Regular<br>Hrs</th>
+            <th class="px-3 py-3 border-b border-r border-zinc-200 font-semibold text-center">OT</th>
             <th class="px-3 py-3 border-b border-r border-zinc-200 font-semibold text-center min-w-[80px]">Total<br>Hrs</th>
-            <th class="px-3 py-3 border-b border-r border-zinc-200 font-semibold text-center">Tot<br>OT</th>
-            <th class="px-3 py-3 border-b border-r border-zinc-200 font-semibold text-center">NYT<br>Diff</th>
-            <th class="px-3 py-3 border-b border-r border-zinc-200 font-semibold text-center min-w-[90px]">#Days Per<br>Project</th>
-            <th class="px-3 py-3 border-b border-r border-zinc-200 font-semibold text-center">#Days</th>
+            <th class="px-3 py-3 border-b border-r border-zinc-200 font-semibold text-center">Night<br>Diff</th>
+            <th class="px-3 py-3 border-b border-r border-zinc-200 font-semibold text-center min-w-[90px]">#Days</th>
             <th class="px-3 py-3 border-b border-r border-zinc-200 font-semibold text-center">Phil<br>Health</th>
             <th class="px-3 py-3 border-b border-r border-zinc-200 font-semibold text-center">SSS</th>
             <th class="px-3 py-3 border-b border-r border-zinc-200 font-semibold text-center">Pag-<br>IBIG</th>
@@ -562,7 +576,9 @@
             <span class="text-[11px] font-bold uppercase tracking-widest text-rose-500">Absent</span>
             ${(emp.dayNotes && emp.dayNotes[d]) ? `<span class="block text-[11px] text-zinc-500 italic normal-case font-medium mt-1">${emp.dayNotes[d]}</span>` : ''}
           </td>
-          <td class="px-5 py-4 text-center border-r border-zinc-100"><span class="font-bold text-rose-600 text-sm mono">0.0</span></td>
+          <td class="px-5 py-4 text-center border-r border-zinc-100"><span class="font-bold text-zinc-900 text-sm mono">0.0</span></td>
+          <td class="px-5 py-4 text-center border-r border-zinc-100"><span class="font-bold text-orange-600 text-sm mono">0.0</span></td>
+          <td class="px-5 py-4 text-center border-r border-zinc-100"><span class="font-bold text-blue-600 text-sm mono">0.0</span></td>
           <td class="px-5 py-4 text-center">
             <button title="Edit Entry" data-date="${d}" class="edit-entry-btn w-8 h-8 rounded-lg bg-white border border-rose-200 text-rose-500 hover:bg-rose-100 transition-colors shadow-sm"><i class="fas fa-pen text-[11px]"></i></button>
           </td>
@@ -570,6 +586,7 @@
       }
 
       const regHrs = Math.min(dayHrs, 8);
+      const ndHrs = 0; // Night differential would be calculated from shift times
       return `
         <tr class="border-b border-zinc-100 hover:bg-zinc-50 transition-colors">
           <td class="px-5 py-4 font-semibold text-zinc-900 border-r border-zinc-100">${dayLabel(d)}</td>
@@ -593,6 +610,12 @@
           <td class="px-5 py-4 text-center border-r border-zinc-100">
             <span class="font-bold text-zinc-900 text-sm mono">${regHrs.toFixed(1)}</span>
             ${otHrs > 0 ? `<span class="text-orange-500 text-[11px] font-bold block mt-0.5 mono">+${otHrs.toFixed(1)} OT</span>` : ''}
+          </td>
+          <td class="px-5 py-4 text-center border-r border-zinc-100">
+            <span class="font-bold text-orange-600 text-sm mono">${otHrs.toFixed(1)}</span>
+          </td>
+          <td class="px-5 py-4 text-center border-r border-zinc-100">
+            <span class="font-bold text-blue-600 text-sm mono">${ndHrs.toFixed(1)}</span>
           </td>
           <td class="px-5 py-4 text-center">
             <button title="Edit Entry" data-date="${d}" class="edit-entry-btn w-8 h-8 rounded-lg bg-zinc-100 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900 transition-colors"><i class="fas fa-pen text-[11px]"></i></button>
@@ -755,8 +778,10 @@
     const emp = currentDetailEmp;
     const c = employeeCalc(emp);
     document.getElementById('detailModalBody').innerHTML = detailRowsHtml(emp);
-    document.getElementById('detailModalRegHrs').innerHTML = (c.totalHrs - c.totOt).toFixed(1) + ' <span class="text-[10px] font-semibold text-zinc-500 uppercase tracking-widest block mt-0.5">Reg Hrs</span>';
-    document.getElementById('detailModalOtHrs').innerHTML = c.totOt > 0 ? ('+' + c.totOt.toFixed(1) + ' <span class="text-[10px] font-semibold text-orange-500/70 uppercase tracking-widest block mt-0.5">OT Hrs</span>') : '';
+    const regHrs = c.totalHrs - c.totOt - c.nytDiff;
+    document.getElementById('detailModalRegHrs').innerHTML = regHrs.toFixed(1) + ' <span class="text-[10px] font-semibold text-zinc-500 uppercase tracking-widest block mt-0.5">Reg Hrs</span>';
+    document.getElementById('detailModalOtHrs').innerHTML = c.totOt > 0 ? (c.totOt.toFixed(1) + ' <span class="text-[10px] font-semibold text-orange-500/70 uppercase tracking-widest block mt-0.5">OT Hrs</span>') : '';
+    document.getElementById('detailModalNdHrs').innerHTML = c.nytDiff > 0 ? (c.nytDiff.toFixed(1) + ' <span class="text-[10px] font-semibold text-zinc-500 uppercase tracking-widest block mt-0.5">ND Hrs</span>') : '';
   }
 
   function openDetailModal(empId){
@@ -867,14 +892,17 @@
   document.getElementById('detailExportBtn').addEventListener('click', function(){
     if(!currentDetailEmp) return;
     const emp = currentDetailEmp;
-    const headers = ['Date','Morning In','Morning Out','Afternoon In','Afternoon Out','OT In','OT Out','Project','Location','Total Hrs'];
+    const headers = ['Date','Morning In','Morning Out','Afternoon In','Afternoon Out','OT In','OT Out','Project','Location','Reg Hrs','OT Hrs','ND Hrs'];
     const lines = [headers.join(',')];
     const t = (o) => o ? fmtTime(o.hh, o.mm) : '';
     dates.forEach(d => {
       const info = computeDayTimeInfo(emp, d);
+      const { dayHrs, otHrs, entries } = info;
+      const regHrs = info.dayHrs > 0 ? Math.min(dayHrs, 8) - info.otHrs : 0;
+      const ndHrs = 0; // Night differential would be calculated from shift times
       const row = info.dayHrs === 0
-        ? [dayLabel(d), t(info.morningIn), t(info.morningOut), t(info.afternoonIn), t(info.afternoonOut), t(info.otStart), t(info.otEnd), 'ABSENT', '', '0.0']
-        : [dayLabel(d), t(info.morningIn), t(info.morningOut), t(info.afternoonIn), t(info.afternoonOut), t(info.otStart), t(info.otEnd), info.entry.project, info.entry.location, info.dayHrs.toFixed(1)];
+        ? [dayLabel(d), t(info.morningIn), t(info.morningOut), t(info.afternoonIn), t(info.afternoonOut), t(info.otStart), t(info.otEnd), 'ABSENT', '', '0.0', '0.0', '0.0']
+        : [dayLabel(d), t(info.morningIn), t(info.morningOut), t(info.afternoonIn), t(info.afternoonOut), t(info.otStart), t(info.otEnd), info.entry.project, info.entry.location, regHrs.toFixed(1), otHrs.toFixed(1), ndHrs.toFixed(1)];
       lines.push(row.map(v => { v = String(v); return (v.includes(',')) ? '"'+v+'"' : v; }).join(','));
     });
     const blob = new Blob([lines.join('\n')], {type:'text/csv'});
@@ -899,8 +927,9 @@
           </div>
           <div class="flex items-center gap-3 sm:gap-6 shrink-0">
             <div class="text-right hidden sm:block">
-              <span class="font-bold text-zinc-900 text-[14px] mono">${c.totalHrs.toFixed(2)} <span class="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">Total Hrs</span></span>
+              <span class="font-bold text-zinc-900 text-[14px] mono">${(c.totalHrs - c.totOt - c.nytDiff).toFixed(2)} <span class="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">Reg Hrs</span></span>
               ${c.totOt > 0 ? `<span class="font-bold text-orange-600 text-[12px] block mt-0.5 mono">+${c.totOt.toFixed(2)} OT</span>` : ''}
+              ${c.nytDiff > 0 ? `<span class="font-bold text-blue-600 text-[12px] block mt-0.5 mono">+${c.nytDiff.toFixed(2)} ND</span>` : ''}
             </div>
             <button class="view-dtr-btn shrink-0 flex items-center gap-2 bg-white border border-zinc-200 text-zinc-700 px-3.5 py-2 rounded-lg text-[12px] font-semibold shadow-sm hover:bg-zinc-900 hover:text-white hover:border-zinc-900 transition-colors" data-emp="${emp.id}" title="View Detailed DTR">
               <i class="fas fa-magnifying-glass-chart text-[11px]"></i>
@@ -1035,17 +1064,18 @@
 
   // ---------- Export CSV ----------
   document.getElementById('exportAllBtn').addEventListener('click', function(){
-    const headers = ['Name','Project','Location', ...dates.map(dateLabel), 'ADJ','SIL','Total Hrs','Tot OT','NYT Diff','#Days Per Project','#Days','Phil Health','SSS','Pag-IBIG','Tot Deduction'];
+    const headers = ['Name','Project','Location', ...dates.map(dateLabel), 'ADJ','SIL','Reg Hrs','OT','Night Diff','#Days Per Project','#Days','Phil Health','SSS','Pag-IBIG','Tot Deduction'];
     const lines = [headers.join(',')];
     employees.forEach(emp => {
       const ec = employeeCalc(emp);
       emp.projects.forEach((p, idx) => {
         const pc = projectCalc(p);
+        const regHrs = pc.totalHrs - num(p.otHrs) - num(p.nytDiff);
         const row = [
           emp.name, p.project, p.location,
           ...dates.map(d => p.hours[d] !== undefined ? p.hours[d] : ''),
           p.adj || '', p.sil || '',
-          pc.totalHrs.toFixed(2), p.otHrs || '', p.nytDiff || '', pc.daysWorked,
+          regHrs.toFixed(2), num(p.otHrs).toFixed(2), num(p.nytDiff).toFixed(2), pc.daysWorked,
           idx === 0 ? ec.daysWorked : '',
           idx === 0 ? (emp.philHealth ?? '') : '',
           idx === 0 ? (emp.sss ?? '') : '',

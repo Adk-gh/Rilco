@@ -22,21 +22,44 @@ export interface PunchRow {
   employee_id: string | null;
   employee_name: string | null;
   review_status?: 'approved' | 'rejected' | null;
+  /** Admin override marking (see 20261217_add_admin_override_and_drop_unique_label.sql) */
+  admin_inserted?: boolean;
+  inserted_by?: string | null;
+  inserted_at?: string | null;
+}
+
+/** One worked interval within a day (split shifts produce several) */
+export interface Stint {
+  timeIn: string | null; // ISO
+  timeOut: string | null; // ISO; null while the stint is still open
+  /** dtr_punches row id of the TIME IN (for admin edit) */
+  timeInId: string | null;
+  /** dtr_punches row id of the TIME OUT (for admin edit) */
+  timeOutId: string | null;
+  breakOut: string | null; // ISO
+  breakIn: string | null; // ISO
+  hours: number; // worked hours in this stint (breaks deducted)
+  nightHours: number; // night-diff hours in this stint
+  inProgress: boolean;
+  /** TIME OUT was inserted by an admin override, not by the employee */
+  adminClosed: boolean;
 }
 
 /** One employee's punches on one day */
 export interface DayRecord {
   date: string; // YYYY-MM-DD
-  timeIn: string | null;
-  timeOut: string | null;
-  breakOut: string | null;
-  breakIn: string | null;
+  timeIn: string | null; // first stint's time in (kept for CSV/summary compat)
+  timeOut: string | null; // last stint's time out (null while open)
+  breakOut: string | null; // first stint's break out
+  breakIn: string | null; // first stint's break in
   hours: number;
   overtime: number;
+  nightHours: number; // hours worked between 22:00-06:00 (night differential)
   late: boolean;
   flagged: boolean; // punched outside any site
   flaggedIds: string[]; // punch ids off-site AND not yet approved
   inProgress: boolean; // TIME IN without TIME OUT yet
+  stints: Stint[]; // all worked intervals this day, in punch order
 }
 
 /** A driver trip for the week (from driver_trips; driver_id == employee id) */
@@ -68,6 +91,7 @@ export interface EmployeeWeek {
   photos: PunchPhoto[];
   regularHours: number;
   overtimeHours: number;
+  nightHours: number; // total night differential hours for the week
   totalHours: number;
   daysPresent: number;
   daysLate: number;
@@ -157,26 +181,85 @@ function hoursBetween(aISO: string, bISO: string): number {
 }
 
 function buildDay(date: string, dayPunches: PunchRow[]): DayRecord {
-  const find = (label: string) => dayPunches.find((p) => p.label === label);
-  const tin = find('TIME IN');
-  const tout = find('TIME OUT');
-  const bout = find('BREAK OUT');
-  const bin = find('BREAK IN');
+  // Pair punches into stints chronologically: each TIME IN opens a stint and
+  // owns the BREAK OUT / BREAK IN / TIME OUT that follow it, until the next
+  // TIME IN. Split shifts (morning + night on the same work_date) produce
+  // several stints; their hours add up on the day row.
+  const stints: Stint[] = [];
+  let current: {
+    tin: PunchRow | null;
+    tout: PunchRow | null;
+    bout: PunchRow | null;
+    bin: PunchRow | null;
+  } | null = null;
 
-  let hours = 0;
-  let overtime = 0;
-  const inProgress = !!tin && !tout;
+  const closeStint = () => {
+    if (!current) return;
+    const { tin, tout, bout, bin } = current;
 
-  if (tin && tout) {
-    let worked = hoursBetween(tin.punched_at, tout.punched_at);
-    if (bout && bin) {
-      worked = Math.max(0, worked - hoursBetween(bout.punched_at, bin.punched_at));
+    let hours = 0;
+    let nightHours = 0;
+    if (tin && tout) {
+      let worked = hoursBetween(tin.punched_at, tout.punched_at);
+      if (bout && bin) {
+        const breakDuration = hoursBetween(bout.punched_at, bin.punched_at);
+        worked = Math.max(0, worked - breakDuration);
+      }
+      hours = worked;
+      nightHours = calculateNightHours(
+        new Date(tin.punched_at),
+        new Date(tout.punched_at),
+        bout ? new Date(bout.punched_at) : null,
+        bin ? new Date(bin.punched_at) : null,
+      );
     }
-    overtime = Math.max(0, worked - STANDARD_HOURS);
-    hours = worked - overtime;
-  }
 
-  const tinDate = tin ? new Date(tin.punched_at) : null;
+    stints.push({
+      timeIn: tin?.punched_at ?? null,
+      timeOut: tout?.punched_at ?? null,
+      timeInId: tin?.id ?? null,
+      timeOutId: tout?.id ?? null,
+      breakOut: bout?.punched_at ?? null,
+      breakIn: bin?.punched_at ?? null,
+      hours: round2(hours),
+      nightHours: round2(nightHours),
+      inProgress: !!tin && !tout,
+      adminClosed: !!tout?.admin_inserted,
+    });
+    current = null;
+  };
+
+  for (const p of dayPunches) {
+    if (p.label === 'TIME IN') {
+      // A new TIME IN while a stint is open (shouldn't happen with the
+      // backend guard, but don't lose the open stint's hours if it does)
+      closeStint();
+      current = { tin: p, tout: null, bout: null, bin: null };
+    } else if (!current) {
+      continue; // punch before any TIME IN — ignore
+    } else if (p.label === 'TIME OUT') {
+      current.tout = p;
+      closeStint();
+    } else if (p.label === 'BREAK OUT') {
+      current.bout = p;
+    } else if (p.label === 'BREAK IN') {
+      current.bin = p;
+    }
+  }
+  closeStint(); // flush an open (in-progress) stint
+
+  // Day totals: overtime applies on the combined daily total
+  let totalWorked = stints.reduce((s, st) => s + st.hours, 0);
+  const overtime = Math.max(0, totalWorked - STANDARD_HOURS);
+  const hours = totalWorked - overtime;
+  const nightHours = stints.reduce((s, st) => s + st.nightHours, 0);
+
+  const first = stints[0] ?? null;
+  const tin = first?.timeIn ?? null;
+  const tout = stints.length > 0 ? stints[stints.length - 1].timeOut : null;
+  const inProgress = stints.some((st) => st.inProgress);
+
+  const tinDate = tin ? new Date(tin) : null;
   const late = !!tinDate && tinDate.getHours() + tinDate.getMinutes() / 60 > LATE_AFTER;
 
   // A punch counts as flagged only if it's off-site AND not already approved
@@ -187,17 +270,81 @@ function buildDay(date: string, dayPunches: PunchRow[]): DayRecord {
 
   return {
     date,
-    timeIn: tin?.punched_at ?? null,
-    timeOut: tout?.punched_at ?? null,
-    breakOut: bout?.punched_at ?? null,
-    breakIn: bin?.punched_at ?? null,
+    timeIn: tin,
+    timeOut: tout,
+    breakOut: first?.breakOut ?? null,
+    breakIn: first?.breakIn ?? null,
     hours: round2(hours),
     overtime: round2(overtime),
+    nightHours: round2(nightHours),
     late,
     flagged,
     flaggedIds,
     inProgress,
+    stints,
   };
+}
+
+/**
+ * Night-differential hours: time worked between 22:00 (10 PM) and 06:00 (6 AM),
+ * per Philippine Labor Code Art. 86.
+ *
+ * Night windows repeat daily: [day 22:00 -> next day 06:00). We walk every
+ * window the shift could touch and sum its overlap with the worked interval
+ * [time in, time out). Using absolute timestamps (not clock hours) makes
+ * shifts that cross midnight — and forgotten punch-outs that span days —
+ * come out right automatically.
+ *
+ * Only the part of the unpaid break that falls inside a night window is
+ * deducted, so a daytime lunch break never eats into night-diff hours.
+ */
+function calculateNightHours(
+  tinDate: Date,
+  toutDate: Date,
+  breakOut: Date | null,
+  breakIn: Date | null,
+): number {
+  const msInDay = 86_400_000;
+  const NIGHT_START_MIN = 22 * 60; // 22:00 in minutes-of-day
+  const NIGHT_END_MIN = 6 * 60; // 06:00 the next morning
+
+  const midnightOf = (d: Date) =>
+    new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+
+  /** overlap (minutes) of [aMs, bMs) with window [wStartMs, wEndMs) */
+  const overlapMin = (aMs: number, bMs: number, wStartMs: number, wEndMs: number) =>
+    Math.max(0, Math.min(bMs, wEndMs) - Math.max(aMs, wStartMs)) / 60_000;
+
+  const tinMs = tinDate.getTime();
+  const toutMs = toutDate.getTime();
+  if (toutMs <= tinMs) return 0;
+
+  // First window that can overlap: the one opened the evening before time-in
+  // (covers a 00:00-06:00 clock-out). Last: the one opening on time-out's day.
+  const firstDay = midnightOf(tinDate) - msInDay;
+  const lastDay = midnightOf(new Date(toutMs - 1)); // -1 ms: a 00:00 punch-out belongs to the previous day
+  const windowCount = Math.round((lastDay - firstDay) / msInDay) + 1;
+
+  let nightMinutes = 0;
+  let breakNightMinutes = 0;
+
+  for (let i = 0; i < windowCount; i++) {
+    const dayMs = firstDay + i * msInDay;
+    const wStart = dayMs + NIGHT_START_MIN * 60_000; // 22:00 today
+    const wEnd = dayMs + msInDay + NIGHT_END_MIN * 60_000; // 06:00 tomorrow
+
+    nightMinutes += overlapMin(tinMs, toutMs, wStart, wEnd);
+    if (breakOut && breakIn) {
+      breakNightMinutes += overlapMin(
+        breakOut.getTime(),
+        breakIn.getTime(),
+        wStart,
+        wEnd,
+      );
+    }
+  }
+
+  return Math.max(0, nightMinutes - breakNightMinutes) / 60;
 }
 
 function csvCell(value: string | number): string {
@@ -322,6 +469,7 @@ export const adminTimesheetService = {
 
         const regularHours = round2(days.reduce((s, d) => s + d.hours, 0));
         const overtimeHours = round2(days.reduce((s, d) => s + d.overtime, 0));
+        const nightHours = round2(days.reduce((s, d) => s + d.nightHours, 0));
         const daysPresent = days.filter((d) => d.timeIn).length;
         const daysLate = days.filter((d) => d.late).length;
 
@@ -341,6 +489,7 @@ export const adminTimesheetService = {
           photos,
           regularHours,
           overtimeHours,
+          nightHours,
           totalHours: round2(regularHours + overtimeHours),
           daysPresent,
           daysLate,
@@ -379,12 +528,14 @@ export function weekToCsv(week: WeekData): string {
     'Time Out',
     'Hours',
     'Overtime',
+    'Night Diff',
     'Flagged',
   ];
   const lines = [head.join(',')];
   for (const row of week.rows) {
     for (const d of row.days) {
       if (!d.timeIn && !d.timeOut && !d.breakOut && !d.breakIn) continue;
+      // Split shifts: each stint joined with " / " on one row
       lines.push(
         [
           csvCell(row.employee.employee_id),
@@ -392,12 +543,17 @@ export function weekToCsv(week: WeekData): string {
           csvCell(row.employee.department || ''),
           d.date,
           dayName(d.date),
-          formatClock(d.timeIn),
-          formatClock(d.breakOut),
-          formatClock(d.breakIn),
-          formatClock(d.timeOut),
+          csvCell(d.stints.map((s) => formatClock(s.timeIn)).join(' / ')),
+          csvCell(d.stints.map((s) => formatClock(s.breakOut)).join(' / ')),
+          csvCell(d.stints.map((s) => formatClock(s.breakIn)).join(' / ')),
+          csvCell(
+            d.stints
+              .map((s) => formatClock(s.timeOut) + (s.adminClosed ? ' (admin)' : ''))
+              .join(' / '),
+          ),
           d.hours.toFixed(2),
           d.overtime.toFixed(2),
+          d.nightHours.toFixed(2),
           d.flagged ? 'YES' : '',
         ].join(','),
       );

@@ -20,10 +20,6 @@ interface Procedure {
 }
 
 interface EmployeeProceduresPageProps {
-  /** Role-specific title */
-  pageTitle?: string;
-  /** Subtitle for the page */
-  subtitle?: string;
   /** Whether the user can create/edit/delete procedures (admin/safety officer) */
   canManageProcedures?: boolean;
   /** Whether to show category filter */
@@ -66,8 +62,6 @@ const CATEGORY_TONES: Record<string, Badge["tone"]> = {
 };
 
 export default function EmployeeProceduresPage({
-  pageTitle = "Company Procedures",
-  subtitle = "Access current policies and operating procedures",
   canManageProcedures = false,
   showCategoryFilter = true,
 }: EmployeeProceduresPageProps) {
@@ -311,7 +305,7 @@ export default function EmployeeProceduresPage({
 
   if (authLoading) {
     return (
-      <PageShell persona="employee" title={pageTitle} subtitle={subtitle}>
+      <PageShell>
         <div className="flex items-center justify-center h-64">
           <div className="animate-spin rounded-full h-12 w-12 border-4 border-emerald-500 border-t-transparent" />
         </div>
@@ -320,7 +314,7 @@ export default function EmployeeProceduresPage({
   }
 
   return (
-    <PageShell persona="employee" title={pageTitle} subtitle={subtitle}>
+    <PageShell>
       <div className="space-y-6">
         {/* Search and Filter Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">

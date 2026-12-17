@@ -15,6 +15,10 @@ export type DTRPunchResponse = {
   siteName: string | null;  // backend sends "siteName" (not "site_name")
   distance: number | null;
   withinSite: boolean;
+  /** TIME OUT inserted by an admin override (no selfie/GPS) */
+  adminInserted?: boolean;
+  /** Review queue state: 'approved' | 'rejected' | null (pending) */
+  reviewStatus?: string | null;
   // New fields from database (authoritative source)
   employeeId?: string;
   employeeName?: string;
@@ -30,6 +34,19 @@ export type DTRPunchReview = DTRPunchResponse & {
     name: string;
     employeeId: string;
   } | null;
+};
+
+/** One entry in the admin punch-edit audit log (dtr_edit_log) */
+export type DTRPunchEdit = {
+  id: string;
+  punch_id: string;
+  edited_by: string;
+  edited_at: string;
+  action: string; // 'edit_time' | 'label_and_time' | ...
+  summary: string; // e.g. "TIME IN · Dec 17, 8:05 AM -> 8:00 AM"
+  old_value: { label?: string; punched_at?: string } | null;
+  new_value: { label?: string; punched_at?: string } | null;
+  notes: string | null;
 };
 
 /**
@@ -225,6 +242,89 @@ export const dtrService = {
     if (!response.ok) {
       throw new Error(data.message || data.error || `HTTP error ${response.status}`);
     }
+  },
+
+  /**
+   * Admin override: close an employee's open (stale) shift by inserting a
+   * TIME OUT punch on their behalf. The override is marked (admin_inserted)
+   * and flows through the normal review flow (no auto-approve).
+   */
+  async closeShift(userId: string, timeOutIso: string, notes?: string): Promise<void> {
+    const token = localStorage.getItem('supabase.auth.token');
+
+    const headers: HeadersInit = {
+      'Content-Type': 'application/json',
+      ...(token && { Authorization: `Bearer ${token}` }),
+    };
+
+    const response = await fetch(`${API_URL}/dtr/punches/close-shift`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ user_id: userId, time_out: timeOutIso, notes }),
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(data.message || data.error || `HTTP error ${response.status}`);
+    }
+  },
+
+  /**
+   * Admin edit of an existing punch's time (and optionally its label).
+   * Requires a reason — every edit is written to the dtr_edit_log audit
+   * table with who/when/old->new/reason.
+   */
+  async editPunch(
+    punchId: string,
+    changes: { punched_at?: string; label?: string },
+    notes: string,
+  ): Promise<void> {
+    const token = localStorage.getItem('supabase.auth.token');
+
+    const headers: HeadersInit = {
+      'Content-Type': 'application/json',
+      ...(token && { Authorization: `Bearer ${token}` }),
+    };
+
+    const response = await fetch(`${API_URL}/dtr/punches/${punchId}/edit`, {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({ ...changes, notes }),
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(data.message || data.error || `HTTP error ${response.status}`);
+    }
+  },
+
+  /**
+   * Admin audit log: recent punch edits (dtr_edit_log), newest first.
+   */
+  async getEditLog(limit = 100, punchId?: string): Promise<DTRPunchEdit[]> {
+    const token = localStorage.getItem('supabase.auth.token');
+    const params = new URLSearchParams({ limit: String(limit) });
+    if (punchId) params.append('punch_id', punchId);
+
+    const headers: HeadersInit = {
+      'Content-Type': 'application/json',
+      ...(token && { Authorization: `Bearer ${token}` }),
+    };
+
+    const response = await fetch(`${API_URL}/dtr/punches/edits?${params}`, {
+      method: 'GET',
+      headers,
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(data.message || data.error || `HTTP error ${response.status}`);
+    }
+
+    return data.edits || [];
   },
 };
 

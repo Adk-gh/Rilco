@@ -32,7 +32,7 @@ export default function AdminProjectsPage() {
     setOpen(false);
   };
   return (
-    <PageShell title="Projects" subtitle="Manage project sites and assignments">
+    <PageShell>
       <div className="mb-5 flex gap-3">
         <Input placeholder="Search projects..." />
         <Button

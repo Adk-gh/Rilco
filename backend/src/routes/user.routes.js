@@ -1,6 +1,7 @@
 import express from 'express';
 import { userController } from '../controllers/user.controller.js';
 import { authenticate } from '../middleware/auth.js';
+import { updateUserSchema, validate } from '../validators/employee.validator.js';
 
 const router = express.Router();
 
@@ -14,7 +15,7 @@ router.get('/', userController.getAllUsers);
 router.get('/:id', userController.getUserById);
 
 // PUT /api/users/:id - Update user
-router.put('/:id', userController.updateUser);
+router.put('/:id', validate(updateUserSchema), userController.updateUser);
 
 // DELETE /api/users/:id - Delete user
 router.delete('/:id', userController.deleteUser);

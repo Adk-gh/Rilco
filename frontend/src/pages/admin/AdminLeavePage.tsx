@@ -37,10 +37,7 @@ export default function AdminLeavePage() {
   const change = (id: number, status: Status) =>
     setItems((v) => v.map((x) => (x.id === id ? { ...x, status } : x)));
   return (
-    <PageShell
-      title="Leave Requests"
-      subtitle="Review and manage employee leave applications"
-    >
+    <PageShell>
       <div className="mb-5 flex gap-2 rounded-2xl border border-zinc-200 bg-white p-2">
         {(["pending", "approved", "rejected"] as Status[]).map((s) => (
           <button

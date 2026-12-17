@@ -27,27 +27,30 @@ in the time sheet besides the weekdays i want to have the month and dayfor examp
 
 on the time sheet there should be individual approve button inside the drop down(add last row)
 
-for the trips can it be displayed in a table format separated by day, mon,tues - sun... something like that.
+for the trips can it be displayed in a table format separated by day, mon,tues - sun... something like that.\
+i need to think of a way to add names of workers on the system that safety officers manage. maybe on the employee page on admin or office staffs.
 
+in the admin employee page; add employee, the id should be automatically assigned based on the previous employee id EMP-000001 this would be the format of the id'd make sure that theres no duplicate id in the system validate it.
 
+in the add employee modal i want the role field to be the first field since i want to be able to add workers, which dont require password. its just so its recorded on the system. each workers will be assigned to safety officers which are responsible for their dtr(time in breakout, break in and time out) so they wont have password. thats where the safety officer will be assigned. workers wont have role right?? since they dont have to sign in to the system. its just their position, skills, or labors(worker type) location/site that they will be working to. they will still have id format would be WRK-000001 and so on..
+
+worker can have multiple safety officers just incase one is absent or busy other safety officers can time them in or time out(they just have to go to them)
 
 ***
 
-need better criteria for OT, like when its past 6pm or 5pm its counted as OT.(something like this)
+todo:
 
-i need to think of a way to add names of workers on the system that safety officers manage. maybe on the employee page on admin or office staffs.
+need better criteria for OT, like when its past 6pm or 5pm its counted as OT.(something like this)
 
 how does approval of dtr works?
 
 when i take a break the trip end? can i just pause it maybe ? or keep the time running? how will that work?
 
-in the admin employee page; add employee, the id should be automatically assigned based on the previous employee id EMP-000001 this would be the format of the id'd make sure that theres no duplicate id in the system validate it.
-
-in the add emp\[loyee modal i want the role field to be the first field since i want to be able to add workers, which dont require password. its just so its recorded on the system. each workers will be assigned to safety officers which are responsible for their dtr(time in breakout, break in and time out) so they wont have password. thats where the safety officer will be assigned. workers wont have role right?? since they dont have to sign in to the system. its just their position, skills, or labors(worker type) location/site that they will be working to. they will still have id format would be WRK-000001 and so on..&#x20;
-
 add a validation to make sure that every first letter of name is capitalized and cannot be all caps and numbers
 
 i still have to consider the Total OT night diff, and the other things like sss pagibig philhealth.(total deduction)
+
+also the SafetyOfficerDashboardPage.tsx. should be the page where in safety officers time in, break out, break in and time out workers.&#x20;
 
 \
 npx freellmapi launch-codex --url <http://127.0.0.1:31415>

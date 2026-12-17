@@ -29,30 +29,45 @@ export const Button = ({
 export const Input = ({
   className = "",
   helpText,
+  error,
   ...p
-}: InputHTMLAttributes<HTMLInputElement> & { helpText?: string }) => (
+}: InputHTMLAttributes<HTMLInputElement> & { helpText?: string; error?: string | null }) => (
   <div>
     <input
-      className={`w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-zinc-400 focus:ring-2 focus:ring-zinc-100 ${className}`}
+      className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm outline-none transition focus:ring-2 ${error ? "border-rose-400 focus:border-rose-400 focus:ring-rose-100" : "border-zinc-200 focus:border-zinc-400 focus:ring-zinc-100"} ${className}`}
       {...p}
     />
-    {helpText && (
-      <p className="mt-1 text-[11px] text-zinc-500">{helpText}</p>
+    {error ? (
+      <p className="mt-1 text-[11px] font-medium text-rose-600">{error}</p>
+    ) : (
+      helpText && <p className="mt-1 text-[11px] text-zinc-500">{helpText}</p>
     )}
   </div>
 );
 export const Select = ({
   className = "",
   children,
+  error,
   ...p
-}: SelectHTMLAttributes<HTMLSelectElement>) => (
-  <select
-    className={`rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-zinc-400 ${className}`}
-    {...p}
-  >
-    {children}
-  </select>
-);
+}: SelectHTMLAttributes<HTMLSelectElement> & { error?: string | null }) =>
+  error ? (
+    <div className={className}>
+      <select
+        className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm outline-none border-rose-400`}
+        {...p}
+      >
+        {children}
+      </select>
+      <p className="mt-1 text-[11px] font-medium text-rose-600">{error}</p>
+    </div>
+  ) : (
+    <select
+      className={`rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-zinc-400 ${className}`}
+      {...p}
+    >
+      {children}
+    </select>
+  );
 export const Badge = ({
   children,
   tone = "zinc",

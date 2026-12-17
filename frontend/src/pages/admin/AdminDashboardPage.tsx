@@ -14,7 +14,7 @@ const attendance = [
 ];
 export default function AdminDashboardPage() {
   return (
-    <PageShell title="Dashboard" subtitle="Monday, August 31, 2026">
+    <PageShell>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {stats.map(([l, v, i, t]) => (
           <Card key={l} className="p-5">

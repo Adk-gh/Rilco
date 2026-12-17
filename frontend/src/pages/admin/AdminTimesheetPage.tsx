@@ -12,6 +12,8 @@ import {
   type PunchPhoto,
 } from "../../services/admin.timesheet.service";
 import type { TripInfo } from "../../services/admin.timesheet.service";
+import dtrService from "../../services/dtr.service";
+import TimePicker from "../../components/common/TimePicker";
 
 /** Monday of the week containing `d`, as YYYY-MM-DD */
 function mondayISO(d: Date): string {
@@ -28,6 +30,79 @@ const fmtMD = (iso: string) => {
   const d = new Date(`${iso}T00:00:00`);
   return `${d.getMonth() + 1}/${d.getDate()}`;
 };
+
+/** A flagged punch shown in the review modal */
+interface FlaggedPunch {
+  id: string;
+  employeeName: string;
+  date: string; // YYYY-MM-DD
+  label: string; // TIME IN / TIME OUT / ...
+  time: string; // formatted clock time
+  photoUrl: string | null;
+  siteName: string | null;
+  /** Punch was inserted by an admin override (no selfie/GPS) */
+  adminInserted: boolean;
+}
+
+/** Target for the admin punch-edit modal — one dtr_punches row (TIME IN or TIME OUT) */
+interface PunchEditTarget {
+  punchId: string;
+  employeeName: string;
+  date: string; // YYYY-MM-DD of the punch
+  label: "TIME IN" | "TIME OUT";
+  currentIso: string; // current punched_at
+}
+
+/** Collect all flagged (off-site, unapproved) punches for an employee row */
+function collectFlaggedPunches(row: EmployeeWeek): FlaggedPunch[] {
+  return row.flaggedPunchIds
+    .map((id): FlaggedPunch | null => {
+      // find the day and punch details for this id
+      for (const day of row.days) {
+        if (!day.flaggedIds.includes(id)) continue;
+        const photo = row.photos.find((p) => p.id === id);
+        if (photo) {
+          return {
+            id,
+            employeeName: row.employee.full_name,
+            date: day.date,
+            label: photo.label,
+            time: photo.time,
+            photoUrl: photo.url,
+            siteName: null,
+            adminInserted: false,
+          };
+        }
+        // No selfie on file — admin-inserted TIME OUTs carry no photo. Their
+        // time lives on the day's last (admin-closed) stint.
+        const lastStint = day.stints[day.stints.length - 1];
+        if (lastStint?.adminClosed && lastStint.timeOut) {
+          return {
+            id,
+            employeeName: row.employee.full_name,
+            date: day.date,
+            label: "TIME OUT",
+            time: formatClock(lastStint.timeOut),
+            photoUrl: null,
+            siteName: null,
+            adminInserted: true,
+          };
+        }
+        return {
+          id,
+          employeeName: row.employee.full_name,
+          date: day.date,
+          label: "Punch",
+          time: "",
+          photoUrl: null,
+          siteName: null,
+          adminInserted: false,
+        };
+      }
+      return null;
+    })
+    .filter((p): p is FlaggedPunch => p !== null);
+}
 
 export default function AdminTimesheetPage() {
   const [weekStart, setWeekStart] = useState(() => mondayISO(new Date()));
@@ -80,25 +155,42 @@ export default function AdminTimesheetPage() {
     () => ({
       hours: rows.reduce((s, r) => s + r.totalHours, 0),
       ot: rows.reduce((s, r) => s + r.overtimeHours, 0),
+      nd: rows.reduce((s, r) => s + r.nightHours, 0),
       pending: rows.filter((r) => r.status === "Pending" || r.status === "Flagged").length,
       flagged: rows.filter((r) => r.flaggedCount > 0).length,
     }),
     [rows]
   );
 
-  const handleApproveAll = async () => {
-    const flaggedIds = rows.flatMap((r) => r.flaggedPunchIds);
-    if (flaggedIds.length === 0) {
-      setError("No flagged punches to approve this week.");
-      return;
-    }
+  const [statusModalOpen, setStatusModalOpen] = useState(false);
+  const [modalPunches, setModalPunches] = useState<FlaggedPunch[]>([]);
+
+  const openStatusModal = (punches: FlaggedPunch[]) => {
+    setModalPunches(punches);
+    setStatusModalOpen(true);
+  };
+
+  const closeStatusModal = () => {
+    setStatusModalOpen(false);
+    setModalPunches([]);
+  };
+
+  const handleStatusModalSubmit = async (
+    decisions: Record<string, "approve" | "reject">,
+    notes: string
+  ) => {
+    if (modalPunches.length === 0) return;
     setApproving(true);
     setError(null);
     try {
-      await adminTimesheetService.approvePunches(flaggedIds);
+      for (const punch of modalPunches) {
+        const action = decisions[punch.id] ?? "approve";
+        await dtrService.reviewPunch(punch.id, action, notes);
+      }
       await loadData();
+      closeStatusModal();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to approve punches");
+      setError(err instanceof Error ? err.message : "Failed to update punches");
     } finally {
       setApproving(false);
     }
@@ -106,17 +198,62 @@ export default function AdminTimesheetPage() {
 
   const handleExport = () => downloadWeekCsv({ weekStart, weekEnd, rows });
 
-  /** Approve every flagged punch for one employee */
-  const handleApproveEmployee = async (employeeId: string) => {
-    const row = rows.find((r) => r.employee.id === employeeId);
-    if (!row || row.flaggedPunchIds.length === 0) return;
+  /** Admin override: close an employee's open (forgotten) shift manually */
+  const [overrideTarget, setOverrideTarget] = useState<{
+    employeeId: string;
+    employeeName: string;
+    timeInIso: string;
+  } | null>(null);
+
+  const handleOverrideSubmit = async (timeOutIso: string, notes: string) => {
+    if (!overrideTarget) return;
+    setApproving(true);
     setError(null);
     try {
-      await adminTimesheetService.approvePunches(row.flaggedPunchIds);
+      await dtrService.closeShift(overrideTarget.employeeId, timeOutIso, notes || undefined);
       await loadData();
+      setOverrideTarget(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to approve punches");
+      setError(err instanceof Error ? err.message : "Failed to close shift");
+    } finally {
+      setApproving(false);
     }
+  };
+
+  /** Admin punch-edit modal target — one dtr_punches row (TIME IN or TIME OUT) */
+  const [editTarget, setEditTarget] = useState<PunchEditTarget | null>(null);
+
+  const handleEditSubmit = async (punchId: string, punchedAtIso: string, notes: string) => {
+    setApproving(true);
+    setError(null);
+    try {
+      await dtrService.editPunch(punchId, { punched_at: punchedAtIso }, notes);
+      await loadData();
+      setEditTarget(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to edit punch");
+    } finally {
+      setApproving(false);
+    }
+  };
+
+  /** Open review modal with every flagged punch for the whole week */
+  const handleApproveAll = () => {
+    const all = rows.flatMap(collectFlaggedPunches);
+    if (all.length === 0) {
+      setError("No flagged punches to review this week.");
+      return;
+    }
+    openStatusModal(all);
+  };
+
+  /** Open review modal with every flagged punch for one employee */
+  const handleApproveEmployee = (employeeId: string) => {
+    const row = rows.find((r) => r.employee.id === employeeId);
+    if (!row) return;
+    const punches = collectFlaggedPunches(row);
+    if (punches.length === 0) return;
+    openStatusModal(punches);
   };
 
   const weekOptions = [-7, 0, 7].map((offset) => {
@@ -132,10 +269,7 @@ export default function AdminTimesheetPage() {
 
   if (loading && rows.length === 0) {
     return (
-      <PageShell
-        title="Employee Timesheet"
-        subtitle="Review, edit, and approve weekly DTR records"
-      >
+      <PageShell>
         <div className="flex items-center justify-center py-12">
           <LoadingSpinner message="Loading timesheets..." />
         </div>
@@ -144,10 +278,7 @@ export default function AdminTimesheetPage() {
   }
 
   return (
-    <PageShell
-      title="Employee Timesheet"
-      subtitle="Review, edit, and approve weekly DTR records"
-    >
+    <PageShell>
       {error && <Card className="mb-5 bg-red-50 p-4 text-red-600">{error}</Card>}
 
       {/* Controls */}
@@ -172,13 +303,21 @@ export default function AdminTimesheetPage() {
           <Icon name="fa-check-double" className="mr-2" />
           {approving ? "Approving..." : "Approve All"}
         </Button>
+        <StatusReviewModal
+          open={statusModalOpen}
+          onClose={closeStatusModal}
+          onSubmit={handleStatusModalSubmit}
+          punches={modalPunches}
+          submitting={approving}
+        />
       </Card>
 
       {/* Stats */}
-      <div className="mb-5 grid gap-3 md:grid-cols-4">
+      <div className="mb-5 grid gap-3 md:grid-cols-5">
         {[
           ["Total Hours", totals.hours.toFixed(1)],
           ["Overtime", totals.ot.toFixed(1)],
+          ["Night Diff", totals.nd.toFixed(1)],
           ["Employees", rows.length.toString()],
           ["Flagged", totals.flagged.toString()],
         ].map(([label, value]) => (
@@ -202,6 +341,14 @@ export default function AdminTimesheetPage() {
             onPhotos={() => setPhotoOpenId(r.employee.id)}
             onTrips={() => setTripsOpenId(r.employee.id)}
             onApprove={() => handleApproveEmployee(r.employee.id)}
+            onCloseShift={(timeInIso) =>
+              setOverrideTarget({
+                employeeId: r.employee.id,
+                employeeName: r.employee.full_name,
+                timeInIso,
+              })
+            }
+            onEditPunch={setEditTarget}
           />
         ))}
 
@@ -229,6 +376,22 @@ export default function AdminTimesheetPage() {
           onClose={() => setTripsOpenId(null)}
         />
       )}
+
+      {/* Admin override: close a forgotten open shift */}
+      <OverrideModal
+        target={overrideTarget}
+        submitting={approving}
+        onClose={() => setOverrideTarget(null)}
+        onSubmit={handleOverrideSubmit}
+      />
+
+      {/* Admin punch edit: fix one punch's clock time (audited) */}
+      <EditPunchModal
+        target={editTarget}
+        submitting={approving}
+        onClose={() => setEditTarget(null)}
+        onSubmit={handleEditSubmit}
+      />
     </PageShell>
   );
 }
@@ -240,6 +403,8 @@ function EmployeeCard({
   onPhotos,
   onTrips,
   onApprove,
+  onCloseShift,
+  onEditPunch,
 }: {
   row: EmployeeWeek;
   open: boolean;
@@ -247,6 +412,10 @@ function EmployeeCard({
   onPhotos: () => void;
   onTrips: () => void;
   onApprove: () => void;
+  /** Opens the admin-override modal for the given open shift (its TIME IN ISO) */
+  onCloseShift: (timeInIso: string) => void;
+  /** Opens the punch-edit modal for one punch row (in or out) */
+  onEditPunch: (edit: PunchEditTarget) => void;
 }) {
   const hasTrips = row.trips.length > 0;
   const hasPhotos = row.photos.length > 0;
@@ -311,7 +480,7 @@ function EmployeeCard({
           <div className="text-right">
             <div className="mono font-semibold">{row.totalHours.toFixed(1)} hrs</div>
             <div className="text-xs text-zinc-400">
-              incl. {row.overtimeHours.toFixed(1)} OT
+              incl. {row.overtimeHours.toFixed(1)} OT, {row.nightHours.toFixed(1)} ND
             </div>
           </div>
           <Badge
@@ -330,7 +499,14 @@ function EmployeeCard({
           <Icon name={open ? "fa-chevron-up" : "fa-chevron-down"} />
         </div>
       </div>
-      {open && <PunchTable row={row} onApprove={onApprove} />}
+      {open && (
+        <PunchTable
+          row={row}
+          onApprove={onApprove}
+          onCloseShift={onCloseShift}
+          onEditPunch={onEditPunch}
+        />
+      )}
     </Card>
   );
 }
@@ -338,9 +514,15 @@ function EmployeeCard({
 function PunchTable({
   row,
   onApprove,
+  onCloseShift,
+  onEditPunch,
 }: {
   row: EmployeeWeek;
   onApprove: () => void;
+  /** Opens the admin-override modal; receives the open stint's TIME IN ISO */
+  onCloseShift: (timeInIso: string) => void;
+  /** Opens the punch-edit modal for one punch row (in or out) */
+  onEditPunch: (edit: PunchEditTarget) => void;
 }) {
   return (
     <div className="border-t border-zinc-100 p-5">
@@ -354,51 +536,143 @@ function PunchTable({
                   {dayName(d.date)} <span className="font-normal normal-case">[{fmtMD(d.date)}]</span>
                 </th>
               ))}
-              <th>Regular</th>
+              <th className="border-l border-zinc-200">Regular</th>
               <th>OT</th>
-              <th>Total</th>
+              <th>Night Diff</th>
+              <th className="border-l border-zinc-200">Total</th>
             </tr>
           </thead>
           <tbody>
             <tr className="border-t border-zinc-100">
-              <td className="p-3 text-left font-semibold">Time In / Out</td>
+              <td className="p-3 text-left font-semibold">Shifts</td>
               {row.days.map((d) => (
                 <td key={d.date} className="text-xs">
-                  {d.timeIn ? (
-                    <>
-                      {formatClock(d.timeIn)}
-                      {d.timeOut && <> – {formatClock(d.timeOut)}</>}
+                  {d.stints.length > 0 ? (
+                    <div className="space-y-1">
+                      {d.stints.map((s, i) => (
+                        <div
+                          key={i}
+                          className="flex items-center justify-center gap-1"
+                          title={
+                            `Shift ${i + 1} — in ${formatClock(s.timeIn)}` +
+                            (s.timeOut
+                              ? `, out ${formatClock(s.timeOut)}`
+                              : ", not yet timed out") +
+                            (s.adminClosed ? " (TIME OUT inserted by admin)" : "")
+                          }
+                        >
+                          {d.stints.length > 1 && (
+                            <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-[9px] font-bold text-zinc-500">
+                              {i + 1}
+                            </span>
+                          )}
+                          <span className="flex items-center gap-0.5 rounded-lg bg-zinc-50 px-1.5 py-0.5 font-mono whitespace-nowrap text-zinc-700 ring-1 ring-zinc-200/70">
+                            <button
+                              type="button"
+                              disabled={!s.timeInId}
+                              onClick={() =>
+                                s.timeInId &&
+                                onEditPunch({
+                                  punchId: s.timeInId,
+                                  employeeName: row.employee.full_name,
+                                  date: d.date,
+                                  label: "TIME IN",
+                                  currentIso: s.timeIn!,
+                                })
+                              }
+                              className="rounded transition hover:bg-zinc-200"
+                              title="Edit TIME IN (audited)"
+                            >
+                              {formatClock(s.timeIn)}
+                              <Icon name="fa-pen" className="ml-1 text-[8px] text-zinc-400" />
+                            </button>
+                            {s.timeOut && (
+                              <>
+                                <span className="text-zinc-400">–</span>
+                                <button
+                                  type="button"
+                                  disabled={!s.timeOutId}
+                                  onClick={() =>
+                                    s.timeOutId &&
+                                    onEditPunch({
+                                      punchId: s.timeOutId,
+                                      employeeName: row.employee.full_name,
+                                      date: d.date,
+                                      label: "TIME OUT",
+                                      currentIso: s.timeOut!,
+                                    })
+                                  }
+                                  className="rounded transition hover:bg-zinc-200"
+                                  title="Edit TIME OUT (audited)"
+                                >
+                                  {formatClock(s.timeOut)}
+                                  <Icon name="fa-pen" className="ml-1 text-[8px] text-zinc-400" />
+                                </button>
+                              </>
+                            )}
+                          </span>
+                          {s.inProgress && s.timeIn && (
+                            <button
+                              type="button"
+                              onClick={() => onCloseShift(s.timeIn!)}
+                              className="rounded-md bg-blue-600 px-1.5 py-0.5 text-[10px] font-semibold text-white hover:bg-blue-700 transition"
+                              title="Admin override — close this forgotten open shift"
+                            >
+                              Close shift
+                            </button>
+                          )}
+                          {s.adminClosed && (
+                            <span
+                              className="rounded-md bg-violet-100 px-1.5 py-0.5 text-[10px] font-bold text-violet-700"
+                              title="This TIME OUT was inserted by an admin override"
+                            >
+                              ADMIN
+                            </span>
+                          )}
+                        </div>
+                      ))}
                       {d.flagged && (
                         <div className="text-[10px] font-semibold text-amber-600">
                           ⚑ off-site
                         </div>
                       )}
-                    </>
+                    </div>
                   ) : (
                     <span className="text-zinc-300">—</span>
                   )}
                 </td>
               ))}
-              <td className="mono">{row.regularHours.toFixed(1)}</td>
+              <td className="mono border-l border-zinc-200">{row.regularHours.toFixed(1)}</td>
               <td className="mono">{row.overtimeHours.toFixed(1)}</td>
-              <td className="mono font-bold">{row.totalHours.toFixed(1)}</td>
+              <td className="mono">{row.nightHours.toFixed(1)}</td>
+              <td className="mono border-l border-zinc-200 font-bold">{row.totalHours.toFixed(1)}</td>
             </tr>
             <tr className="border-t border-zinc-100 text-xs text-zinc-500">
               <td className="p-3 text-left font-semibold">Break</td>
               {row.days.map((d) => (
                 <td key={d.date} className="text-xs">
-                  {d.breakOut || d.breakIn ? (
+                  {d.stints.some((s) => s.breakOut || s.breakIn) ? (
                     <>
-                      {formatClock(d.breakOut)}
-                      {d.breakIn && <> – {formatClock(d.breakIn)}</>}
-                      {!d.breakIn && d.breakOut && (
-                        <span
-                          className="ml-1 text-[10px] text-blue-600"
-                          title="On break"
-                        >
-                          ☕
-                        </span>
-                      )}
+                      {d.stints.map((s, i) => (
+                        <div key={i}>
+                          {s.breakOut || s.breakIn ? (
+                            <>
+                              {formatClock(s.breakOut)}
+                              {s.breakIn && <> – {formatClock(s.breakIn)}</>}
+                              {!s.breakIn && s.breakOut && (
+                                <span
+                                  className="ml-1 text-[10px] text-blue-600"
+                                  title="On break"
+                                >
+                                  ☕
+                                </span>
+                              )}
+                            </>
+                          ) : (
+                            <span className="text-zinc-300">—</span>
+                          )}
+                        </div>
+                      ))}
                     </>
                   ) : d.timeIn ? (
                     <span className="text-zinc-300">—</span>
@@ -407,7 +681,7 @@ function PunchTable({
                   )}
                 </td>
               ))}
-              <td colSpan={3} />
+              <td className="border-l border-zinc-200"></td><td></td><td></td><td className="border-l border-zinc-200"></td>
             </tr>
             <tr className="border-t border-zinc-100 text-xs text-zinc-500">
               <td className="p-3 text-left font-semibold">Hours</td>
@@ -416,14 +690,9 @@ function PunchTable({
                   {d.timeIn
                     ? `${d.hours.toFixed(1)}${d.overtime ? ` +${d.overtime.toFixed(1)}` : ""}`
                     : "—"}
-                  {d.inProgress && (
-                    <span className="ml-1 text-[10px] text-blue-600" title="Shift in progress">
-                      ⏳
-                    </span>
-                  )}
                 </td>
               ))}
-              <td colSpan={3} />
+              <td className="border-l border-zinc-200"></td><td></td><td></td><td className="border-l border-zinc-200"></td>
             </tr>
             <tr className="border-t border-zinc-100 text-xs text-zinc-500">
               <td className="p-3 text-left font-semibold">Late</td>
@@ -440,11 +709,11 @@ function PunchTable({
                   )}
                 </td>
               ))}
-              <td colSpan={3} />
+              <td className="border-l border-zinc-200"></td><td></td><td></td><td className="border-l border-zinc-200"></td>
             </tr>
             <tr className="border-t border-zinc-100">
               <td className="p-3 text-left text-xs font-semibold text-zinc-500">Approve</td>
-              <td colSpan={row.days.length + 3} className="p-3 text-right">
+              <td colSpan={row.days.length + 4} className="p-3 text-right">
                 {row.flaggedPunchIds.length > 0 ? (
                   <button
                     type="button"
@@ -787,6 +1056,577 @@ function TripModal({
               ))}
             </div>
           )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StatusReviewModal({
+  open,
+  onClose,
+  onSubmit,
+  punches,
+  submitting,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onSubmit: (decisions: Record<string, "approve" | "reject">, notes: string) => void;
+  punches: FlaggedPunch[];
+  submitting: boolean;
+}) {
+  const [decisions, setDecisions] = useState<Record<string, "approve" | "reject">>({});
+  const [notes, setNotes] = useState("");
+  const [zoom, setZoom] = useState<string | null>(null);
+
+  // Reset local state each time the modal opens
+  useEffect(() => {
+    if (open) {
+      setDecisions({});
+      setNotes("");
+      setZoom(null);
+    }
+  }, [open]);
+
+  if (!open) return null;
+
+  const decisionOf = (id: string): "approve" | "reject" => decisions[id] ?? "approve";
+  const setDecision = (id: string, d: "approve" | "reject") =>
+    setDecisions((prev) => ({ ...prev, [id]: d }));
+
+  const approveCount = punches.filter((p) => decisionOf(p.id) === "approve").length;
+  const rejectCount = punches.length - approveCount;
+  const allApprove = approveCount === punches.length;
+  const allReject = rejectCount === punches.length;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      onClick={submitting ? undefined : onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Review flagged punches"
+    >
+      <div
+        className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="flex items-start justify-between gap-3 border-b border-zinc-100 p-4">
+          <div>
+            <h3 className="font-bold text-zinc-900">Review Flagged DTRs</h3>
+            <p className="mt-0.5 text-xs text-zinc-500">
+              {punches.length === 1
+                ? "1 flagged punch needs review."
+                : `${punches.length} flagged punches need review.`}{" "}
+              Check each selfie, then approve (count it) or reject (exclude it).
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            disabled={submitting}
+            className="p-1 rounded-lg text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 disabled:opacity-40"
+            aria-label="Close"
+          >
+            <Icon name="fa-times" className="text-xl" />
+          </button>
+        </div>
+
+        {/* Punch list */}
+        <div className="flex-1 divide-y divide-zinc-100 overflow-y-auto p-2">
+          {punches.map((p) => {
+            const d = decisionOf(p.id);
+            return (
+              <div key={p.id} className="flex items-center gap-3 rounded-xl p-2">
+                {/* Selfie thumbnail (click to enlarge) */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (p.photoUrl) setZoom(p.photoUrl);
+                  }}
+                  disabled={!p.photoUrl || submitting}
+                  className="shrink-0 disabled:cursor-default"
+                  aria-label="View selfie"
+                >
+                  {p.photoUrl ? (
+                    <img
+                      src={p.photoUrl}
+                      alt={`${p.label} selfie`}
+                      className="h-12 w-12 rounded-lg border border-zinc-200 object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-12 w-12 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-400">
+                      <Icon name="fa-user" />
+                    </span>
+                  )}
+                </button>
+
+                {/* Details */}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className={`rounded px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white ${
+                        LABEL_CHIP[p.label] ?? "bg-zinc-600/90"
+                      }`}
+                    >
+                      {p.label}
+                    </span>
+                    <span className="text-sm font-semibold text-zinc-800">{p.time || "—"}</span>
+                    {p.adminInserted && (
+                      <span className="rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-bold text-violet-700">
+                        ADMIN
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-0.5 truncate text-xs text-zinc-500">
+                    {p.employeeName} · {fmtShort(p.date)} ·{" "}
+                    {p.adminInserted ? "admin-inserted, no selfie/GPS" : "off-site"}
+                  </p>
+                </div>
+
+                {/* Per-punch decision */}
+                <div className="flex shrink-0 overflow-hidden rounded-lg border border-zinc-200">
+                  <button
+                    type="button"
+                    title="Approve — count this punch"
+                    aria-label="Approve punch"
+                    disabled={submitting}
+                    onClick={() => setDecision(p.id, "approve")}
+                    className={`px-2.5 py-1.5 text-xs transition ${
+                      d === "approve"
+                        ? "bg-emerald-600 text-white"
+                        : "bg-white text-zinc-400 hover:bg-zinc-50 hover:text-emerald-600"
+                    }`}
+                  >
+                    <Icon name="fa-check" />
+                  </button>
+                  <button
+                    type="button"
+                    title="Reject — exclude this punch"
+                    aria-label="Reject punch"
+                    disabled={submitting}
+                    onClick={() => setDecision(p.id, "reject")}
+                    className={`border-l border-zinc-200 px-2.5 py-1.5 text-xs transition ${
+                      d === "reject"
+                        ? "bg-rose-600 text-white"
+                        : "bg-white text-zinc-400 hover:bg-zinc-50 hover:text-rose-600"
+                    }`}
+                  >
+                    <Icon name="fa-ban" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Footer */}
+        <div className="border-t border-zinc-100 p-4">
+          <p className="rounded-lg bg-zinc-50 p-2.5 text-xs text-zinc-500">
+            {allApprove
+              ? "All punches will be approved — counted in hours and no longer marked off-site."
+              : allReject
+                ? "All punches will be rejected — excluded from hours and marked as rejected."
+                : `${approveCount} will be approved · ${rejectCount} will be rejected.`}
+          </p>
+
+          <label className="mt-3 block text-xs font-bold uppercase tracking-widest text-zinc-400">
+            Notes (optional)
+          </label>
+          <textarea
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            rows={2}
+            disabled={submitting}
+            placeholder="e.g. Verified with supervisor — employee was on an off-site delivery."
+            className="mt-1.5 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+          />
+
+          <div className="mt-4 flex gap-3">
+            <Button
+              className="flex-1 border border-zinc-200 bg-white text-zinc-700"
+              onClick={onClose}
+              disabled={submitting}
+            >
+              Cancel
+            </Button>
+            <Button
+              className={`flex-1 text-white ${
+                allApprove
+                  ? "bg-emerald-600 hover:bg-emerald-700"
+                  : allReject
+                    ? "bg-rose-600 hover:bg-rose-700"
+                    : "bg-zinc-900 hover:bg-zinc-800"
+              }`}
+              onClick={() => onSubmit(decisions, notes)}
+              disabled={submitting}
+            >
+              {submitting ? (
+                "Saving..."
+              ) : (
+                <>
+                  <Icon name="fa-check-double" className="mr-1.5 text-xs" />
+                  {allApprove
+                    ? `Approve all (${punches.length})`
+                    : allReject
+                      ? `Reject all (${punches.length})`
+                      : `Apply ${punches.length} decisions`}
+                </>
+              )}
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* Selfie lightbox */}
+      {zoom && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 p-6"
+          onClick={(e) => {
+            e.stopPropagation();
+            setZoom(null);
+          }}
+        >
+          <img
+            src={zoom}
+            alt="Punch selfie"
+            className="max-h-full max-w-full rounded-xl shadow-2xl"
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Admin override: manually close an employee's forgotten open shift. */
+function OverrideModal({
+  target,
+  submitting,
+  onClose,
+  onSubmit,
+}: {
+  target: { employeeId: string; employeeName: string; timeInIso: string } | null;
+  submitting: boolean;
+  onClose: () => void;
+  onSubmit: (timeOutIso: string, notes: string) => void;
+}) {
+  const [time, setTime] = useState("");
+  const [notes, setNotes] = useState("");
+
+  // Reset local state each time the modal opens for a new target
+  useEffect(() => {
+    if (target) {
+      setTime("");
+      setNotes("");
+    }
+  }, [target]);
+
+  if (!target) return null;
+
+  const timeIn = new Date(target.timeInIso);
+  // Open TIME IN as local HH:MM, for comparing against the chosen clock time
+  const timeInClock = `${String(timeIn.getHours()).padStart(2, "0")}:${String(
+    timeIn.getMinutes()
+  ).padStart(2, "0")}`;
+
+  // Overnight rule: a clock time BEFORE the TIME IN means the NEXT morning
+  // (e.g. 9 PM time-in + 6 AM pick = 6 AM the following day). Later or equal
+  // means the same calendar day.
+  const resolveOutDate = (hhmm: string): Date => {
+    const h = Number(hhmm.slice(0, 2));
+    const m = Number(hhmm.slice(3, 5));
+    const nextMorning = hhmm < timeInClock;
+    return new Date(
+      timeIn.getFullYear(),
+      timeIn.getMonth(),
+      timeIn.getDate() + (nextMorning ? 1 : 0),
+      h,
+      m,
+      0,
+      0
+    );
+  };
+
+  // An option is unusable when it equals the TIME IN or its resolved datetime
+  // is still in the future (can't close a shift that hasn't ended yet).
+  const isDisabledOpt = (hhmm: string) => {
+    if (hhmm === timeInClock) return true;
+    return resolveOutDate(hhmm).getTime() > Date.now();
+  };
+
+  const handleSubmit = () => {
+    if (!time) return;
+    onSubmit(resolveOutDate(time).toISOString(), notes);
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      onClick={submitting ? undefined : onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Close shift by admin override"
+    >
+      <div
+        className="flex w-full max-w-md flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="flex items-start justify-between gap-3 border-b border-zinc-100 p-4">
+          <div>
+            <h3 className="font-bold text-zinc-900">Close Shift — Admin Override</h3>
+            <p className="mt-0.5 text-xs text-zinc-500">
+              {target.employeeName} has no TIME OUT since{" "}
+              <span className="font-mono font-semibold text-zinc-700">
+                {formatClock(target.timeInIso)}
+              </span>
+              .
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            disabled={submitting}
+            className="p-1 rounded-lg text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 disabled:opacity-40"
+            aria-label="Close"
+          >
+            <Icon name="fa-times" className="text-xl" />
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="space-y-4 p-4">
+          <div>
+            <label className="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+              Departure time
+            </label>
+            <div className="mt-1.5">
+              <TimePicker
+                value={time}
+                onChange={setTime}
+                isDisabled={isDisabledOpt}
+                hideDisabled
+                step={30}
+                disabled={submitting}
+              />
+            </div>
+            <p className="mt-1.5 text-xs text-zinc-400">
+              Times before the {formatClock(target.timeInIso)} TIME IN are treated as the next
+              morning (overnight shifts). Times that haven't happened yet aren't offered.
+            </p>
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+              Notes (optional)
+            </label>
+            <textarea
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              rows={2}
+              disabled={submitting}
+              placeholder="e.g. Forgot to time out — verified with supervisor."
+              className="mt-1.5 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+            />
+          </div>
+
+          <p className="rounded-lg bg-violet-50 p-2.5 text-xs text-violet-700">
+            <Icon name="fa-shield-halved" className="mr-1.5 text-[10px]" />
+            This inserts a TIME OUT on the employee's behalf, marked{" "}
+            <strong>ADMIN</strong> on the timesheet and CSV. No selfie or GPS is recorded, so
+            it lands in the flagged queue for normal review — it is not auto-approved.
+          </p>
+        </div>
+
+        {/* Footer */}
+        <div className="flex gap-3 border-t border-zinc-100 p-4">
+          <Button
+            className="flex-1 border border-zinc-200 bg-white text-zinc-700"
+            onClick={onClose}
+            disabled={submitting}
+          >
+            Cancel
+          </Button>
+          <Button
+            className="flex-1 bg-blue-600 text-white hover:bg-blue-700"
+            onClick={handleSubmit}
+            disabled={submitting || !time}
+          >
+            {submitting ? (
+              "Saving..."
+            ) : (
+              <>
+                <Icon name="fa-user-shield" className="mr-1.5 text-xs" />
+                Close shift
+              </>
+            )}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Admin punch-edit modal: changes the clock time of one existing punch row
+ * (TIME IN or TIME OUT). The punch's DATE is fixed to its work_date — only the
+ * time is editable here. Every submission requires a reason and is written to
+ * the dtr_edit_log audit table by the backend (who, when, old → new, reason).
+ */
+function EditPunchModal({
+  target,
+  submitting,
+  onClose,
+  onSubmit,
+}: {
+  target: PunchEditTarget | null;
+  submitting: boolean;
+  onClose: () => void;
+  onSubmit: (punchId: string, punchedAtIso: string, notes: string) => void;
+}) {
+  const [time, setTime] = useState("");
+  const [notes, setNotes] = useState("");
+
+  // Pre-fill the picker with the punch's current time each time it opens
+  useEffect(() => {
+    if (target) {
+      const d = new Date(target.currentIso);
+      setTime(
+        `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`
+      );
+      setNotes("");
+    }
+  }, [target]);
+
+  if (!target) return null;
+
+  const workDate = new Date(target.date + "T00:00:00");
+
+  // Resolve the chosen HH:MM onto the punch's fixed work date (local time).
+  // No overnight inference here — the punch stays on its own date; admins
+  // who need to move a punch across midnight edit the two punches in turn.
+  const resolveIso = (hhmm: string): Date => {
+    const h = Number(hhmm.slice(0, 2));
+    const m = Number(hhmm.slice(3, 5));
+    return new Date(
+      workDate.getFullYear(),
+      workDate.getMonth(),
+      workDate.getDate(),
+      h,
+      m,
+      0,
+      0
+    );
+  };
+
+  // Future times are rejected by the backend; disable them here too.
+  const isDisabledOpt = (hhmm: string) => resolveIso(hhmm).getTime() > Date.now();
+
+  const handleSubmit = () => {
+    if (!time || !notes.trim()) return;
+    onSubmit(target.punchId, resolveIso(time).toISOString(), notes.trim());
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      onClick={submitting ? undefined : onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Edit punch time"
+    >
+      <div
+        className="flex w-full max-w-md flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="flex items-start justify-between gap-3 border-b border-zinc-100 p-4">
+          <div>
+            <h3 className="font-bold text-zinc-900">
+              Edit {target.label === "TIME IN" ? "Time In" : "Time Out"}
+            </h3>
+            <p className="mt-0.5 text-xs text-zinc-500">
+              {target.employeeName} · {target.date} · currently{" "}
+              <span className="font-mono font-semibold text-zinc-700">
+                {formatClock(target.currentIso)}
+              </span>
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            disabled={submitting}
+            className="p-1 rounded-lg text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 disabled:opacity-40"
+            aria-label="Close"
+          >
+            <Icon name="fa-times" className="text-xl" />
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="space-y-4 p-4">
+          <div>
+            <label className="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+              New time
+            </label>
+            <div className="mt-1.5">
+              <TimePicker
+                value={time}
+                onChange={setTime}
+                isDisabled={isDisabledOpt}
+                hideDisabled
+                step={30}
+                disabled={submitting}
+              />
+            </div>
+            <p className="mt-1.5 text-xs text-zinc-400">
+              The date stays {target.date} — only the clock time changes. Future times aren't
+              offered. Type-in also works: 645, 1830 or 645p.
+            </p>
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+              Reason <span className="text-rose-500">*</span>
+            </label>
+            <textarea
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              rows={2}
+              disabled={submitting}
+              placeholder="Required — e.g. Wrong punch time; verified against gate log."
+              className="mt-1.5 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+            />
+          </div>
+
+          <p className="rounded-lg bg-amber-50 p-2.5 text-xs text-amber-700">
+            <Icon name="fa-clipboard-list" className="mr-1.5 text-[10px]" />
+            This change is <strong>logged</strong> — who edited it, when, the old and new
+            times, and your reason. The punch shows an edited marker on the timesheet.
+          </p>
+        </div>
+
+        {/* Footer */}
+        <div className="flex gap-3 border-t border-zinc-100 p-4">
+          <Button
+            className="flex-1 border border-zinc-200 bg-white text-zinc-700"
+            onClick={onClose}
+            disabled={submitting}
+          >
+            Cancel
+          </Button>
+          <Button
+            className="flex-1 bg-blue-600 text-white hover:bg-blue-700"
+            onClick={handleSubmit}
+            disabled={submitting || !time || !notes.trim()}
+          >
+            {submitting ? (
+              "Saving..."
+            ) : (
+              <>
+                <Icon name="fa-pen" className="mr-1.5 text-xs" />
+                Save edit
+              </>
+            )}
+          </Button>
         </div>
       </div>
     </div>

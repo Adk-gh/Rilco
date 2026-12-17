@@ -27,42 +27,57 @@ export function useSafetyOfficerDTR(): UseSafetyOfficerDTRReturn {
   const [workers, setWorkers] = useState<WorkerTimeEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  // Fetch only workers assigned to this safety officer (via the
+  // worker_safety_officers join table — a worker may have several officers)
+  const fetchWorkers = async () => {
     if (!user) {
       setWorkers([]);
       setLoading(false);
       return;
     }
+    try {
+      // 1. Which workers are assigned to me?
+      const { data: assignments, error: assignError } = await supabase
+        .from('worker_safety_officers')
+        .select('worker_id')
+        .eq('safety_officer_id', user.id);
+      if (assignError) throw assignError;
 
-    // Fetch only workers assigned to this safety officer
-    const fetchWorkers = async () => {
-      try {
-        const { data, error } = await supabase
-          .from('employee_profiles')
-          .select(`
-            *,
-            time_entries!employee_profiles_id_fkey (
-              id,
-              clock_in_time,
-              clock_out_time,
-              break_start,
-              break_end,
-              total_hours,
-              status
-            )
-          `)
-          .eq('assigned_safety_officer_id', user.id);
-
-        if (error) throw error;
-        setWorkers(data || []);
-      } catch (err) {
-        console.error('Error fetching workers:', err);
-      } finally {
-        setLoading(false);
+      const workerIds = (assignments || []).map((a) => a.worker_id);
+      if (workerIds.length === 0) {
+        setWorkers([]);
+        return;
       }
-    };
 
+      // 2. Their profiles + time entries
+      const { data, error } = await supabase
+        .from('employee_profiles')
+        .select(`
+          *,
+          time_entries!employee_profiles_id_fkey (
+            id,
+            clock_in_time,
+            clock_out_time,
+            break_start,
+            break_end,
+            total_hours,
+            status
+          )
+        `)
+        .in('id', workerIds);
+
+      if (error) throw error;
+      setWorkers(data || []);
+    } catch (err) {
+      console.error('Error fetching workers:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
     fetchWorkers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
   const punchIn = async (employeeId: string) => {

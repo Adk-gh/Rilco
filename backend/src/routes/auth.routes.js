@@ -1,10 +1,11 @@
 import express from 'express';
 import { authController } from '../controllers/auth.controller.js';
+import { registerSchema, validate } from '../validators/employee.validator.js';
 
 const router = express.Router();
 
 // POST /api/auth/register - Register new user
-router.post('/register', authController.register);
+router.post('/register', validate(registerSchema), authController.register);
 
 // POST /api/auth/login - Login user
 router.post('/login', authController.login);

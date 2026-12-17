@@ -76,6 +76,16 @@ export const api = {
   async getRoles() {
     return fetchWithAuth<{ roles: Role[] }>('/employees/roles');
   },
+
+  async getNextEmployeeId(prefix: 'EMP' | 'WRK') {
+    return fetchWithAuth<{ next_id: string }>(
+      `/employees/next-id?prefix=${encodeURIComponent(prefix)}`
+    );
+  },
+
+  async getSafetyWorkers() {
+    return fetchWithAuth<{ workers: Employee[] }>('/employees/safety/workers');
+  },
 };
 
 // Type imports to avoid circular dependencies

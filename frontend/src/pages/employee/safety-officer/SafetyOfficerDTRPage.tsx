@@ -23,7 +23,6 @@ export default function SafetyOfficerDTRPage() {
   if (loading) {
     return (
       <PageShell
-        persona="employee"
         title="My Time Clock"
         subtitle="Loading workers..."
       >
@@ -36,7 +35,6 @@ export default function SafetyOfficerDTRPage() {
 
   return (
     <PageShell
-      persona="employee"
       title="Time Clock"
       subtitle={`Your assigned workers - ${user?.full_name || ''}`}
     >

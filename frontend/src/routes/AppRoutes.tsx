@@ -22,11 +22,10 @@ import EmployeeDTRPage from "../pages/employee/shared/EmployeeDTRPage";
 import EmployeeLeavePage from "../pages/employee/shared/EmployeeLeavePage";
 import EmployeeProfilePage from "../pages/employee/shared/EmployeeProfilePage";
 import EmployeeProceduresPage from "../pages/employee/shared/EmployeeProceduresPage";
+import EmployeeWeeklyDTRPage from "../pages/employee/shared/EmployeeWeeklyDTRPage";
 
 import SafetyOfficerDashboardPage from "../pages/employee/safety-officer/SafetyOfficerDashboardPage";
-import SafetyOfficerDTRPage from "../pages/employee/safety-officer/SafetyOfficerDTRPage";
 
-import DriverDashboardPage from "../pages/employee/driver/DriverDashboardPage";
 import DriverDTRDashboardPage from "../pages/employee/driver/DriverDTRDashboardPage";
 import DriverTripsPage from "../pages/employee/driver/DriverTripsPage";
 import DriverWeeklyDTRPage from "../pages/employee/driver/DriverWeeklyDTRPage";
@@ -101,11 +100,27 @@ export default function AppRoutes() {
         </RoleRoute>
       </Route>
 
+      <Route exact path="/admin/profile">
+        <RoleRoute roles={['Admin']}>
+          <PortalLayout role="admin">
+            <EmployeeProfilePage />
+          </PortalLayout>
+        </RoleRoute>
+      </Route>
+
       {/* Employee routes - Office Staff, Warehouse Staff, and Safety Officer (for self clock-in/out) */}
       <Route exact path="/employee/dtr">
         <RoleRoute roles={['Office Staff', 'Warehouse Staff', 'Safety Officer']}>
           <PortalLayout role="employee">
             <EmployeeDTRPage />
+          </PortalLayout>
+        </RoleRoute>
+      </Route>
+
+      <Route exact path="/employee/weekly-dtr">
+        <RoleRoute roles={['Office Staff', 'Warehouse Staff', 'Safety Officer']}>
+          <PortalLayout role="employee">
+            <EmployeeWeeklyDTRPage />
           </PortalLayout>
         </RoleRoute>
       </Route>
@@ -121,11 +136,7 @@ export default function AppRoutes() {
       <Route exact path="/employee/procedures">
         <RoleRoute roles={['Admin', 'Office Staff', 'Warehouse Staff', 'Safety Officer']}>
           <PortalLayout role="employee">
-            <EmployeeProceduresPage
-              pageTitle="Company Procedures"
-              subtitle="Access current policies and operating procedures"
-              canManageProcedures={false}
-            />
+            <EmployeeProceduresPage canManageProcedures={false} />
           </PortalLayout>
         </RoleRoute>
       </Route>
@@ -150,7 +161,15 @@ export default function AppRoutes() {
       <Route exact path="/safety/dtr">
         <RoleRoute roles={['Safety Officer']}>
           <PortalLayout role="safety">
-            <EmployeeDTRPage pageTitle="My Time Clock" />
+            <EmployeeDTRPage />
+          </PortalLayout>
+        </RoleRoute>
+      </Route>
+
+      <Route exact path="/safety/weekly-dtr">
+        <RoleRoute roles={['Safety Officer']}>
+          <PortalLayout role="safety">
+            <EmployeeWeeklyDTRPage />
           </PortalLayout>
         </RoleRoute>
       </Route>
@@ -158,11 +177,7 @@ export default function AppRoutes() {
       <Route exact path="/safety/procedures">
         <RoleRoute roles={['Safety Officer', 'Admin']}>
           <PortalLayout role="safety">
-            <EmployeeProceduresPage
-              pageTitle="Safety Procedures"
-              subtitle="Create, manage, and distribute safety protocols and procedures"
-              canManageProcedures={true}
-            />
+            <EmployeeProceduresPage canManageProcedures={true} />
           </PortalLayout>
         </RoleRoute>
       </Route>

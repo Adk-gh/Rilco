@@ -19,8 +19,6 @@ import { toast } from "react-toastify";
 /* -------------------------------------------------------------------------- */
 
 interface EmployeeLeavePageProps {
-  /** Role-specific title */
-  pageTitle?: string;
   /** Whether the user can approve/reject leave (admin/safety officer) */
   canManageLeave?: boolean;
 }
@@ -46,7 +44,6 @@ const STATUS_COLORS: Record<LeaveStatus, "amber" | "emerald" | "rose" | "zinc"> 
 };
 
 export default function EmployeeLeavePage({
-  pageTitle = "Leave Application",
   canManageLeave = false
 }: EmployeeLeavePageProps) {
   const { user, loading: authLoading } = useAuth();
@@ -160,7 +157,7 @@ export default function EmployeeLeavePage({
 
   if (authLoading) {
     return (
-      <PageShell persona="employee" title={pageTitle}>
+      <PageShell>
         <div className="flex items-center justify-center h-64">
           <div className="animate-spin rounded-full h-12 w-12 border-4 border-emerald-500 border-t-transparent" />
         </div>
@@ -169,7 +166,7 @@ export default function EmployeeLeavePage({
   }
 
   return (
-    <PageShell persona="employee" title={pageTitle} subtitle="Submit and track your leave requests">
+    <PageShell>
       <div className="space-y-6">
         {/* Leave Balance Cards */}
         <div className="grid gap-4 sm:grid-cols-3">

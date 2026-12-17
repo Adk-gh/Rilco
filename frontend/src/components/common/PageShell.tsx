@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 
 type PageShellProps = {
-  title: string;
+  /** Optional — the sticky header now carries the page title/description. */
+  title?: string;
   subtitle?: string;
   children: ReactNode;
 };
@@ -13,15 +14,19 @@ export default function PageShell({
 }: PageShellProps) {
   return (
     <section className="p-8">
-      <div className="mb-7 border-b border-zinc-200 pb-5">
-        <h1 className="text-2xl font-bold text-zinc-900">{title}</h1>
+      {(title || subtitle) && (
+        <div className="mb-7 border-b border-zinc-200 pb-5">
+          {title && (
+            <h1 className="text-2xl font-bold text-zinc-900">{title}</h1>
+          )}
 
-        {subtitle && (
-          <p className="mt-1 text-sm text-zinc-500">
-            {subtitle}
-          </p>
-        )}
-      </div>
+          {subtitle && (
+            <p className="mt-1 text-sm text-zinc-500">
+              {subtitle}
+            </p>
+          )}
+        </div>
+      )}
 
       {children}
     </section>

@@ -151,52 +151,75 @@ export const createPunch = async (req, res, next) => {
     // Server timestamp (source of truth)
     const punchedAt = new Date().toISOString();
 
-    // Determine work_date based on active shift
-    // For TIME IN: use current date
-    // For other punches: find the active shift's work_date
+    // Split-shift support: find the user's most recent TIME IN and whether it
+    // has been closed by a TIME OUT. An unclosed TIME IN is the "active shift";
+    // a closed one leaves the door open for another TIME IN the same day.
     let workDate = new Date().toISOString().split('T')[0];
+    let activeShift = null; // most recent TIME IN (or null)
+    let activeShiftOpen = false; // true when that TIME IN has no TIME OUT after it
 
-    // If not TIME IN, find the active shift to get its work_date
-    if (label !== 'TIME IN') {
-      const { data: activeShift } = await supabaseAdmin
+    {
+      const { data: lastIn, error: lastInError } = await supabaseAdmin
         .from('dtr_punches')
-        .select('work_date')
+        .select('id, work_date, punched_at')
         .eq('user_id', userId)
         .eq('label', 'TIME IN')
         .order('punched_at', { ascending: false })
         .limit(1)
-        .single();
+        .maybeSingle();
 
-      // Check if there's a TIME OUT after this TIME IN
-      if (activeShift) {
+      if (lastInError) {
+        return next(new AppError(lastInError.message, 400));
+      }
+
+      if (lastIn) {
+        activeShift = lastIn;
         const { data: timeOut } = await supabaseAdmin
           .from('dtr_punches')
           .select('id')
           .eq('user_id', userId)
           .eq('label', 'TIME OUT')
-          .gt('punched_at', activeShift.punched_at)
+          .gt('punched_at', lastIn.punched_at)
           .order('punched_at', { ascending: true })
           .limit(1)
-          .single();
+          .maybeSingle();
 
-        if (!timeOut) {
-          // Active shift found without TIME OUT - use its work_date
-          workDate = activeShift.work_date;
-        }
+        activeShiftOpen = !timeOut;
       }
     }
 
-    // Check for duplicate punch (same user, work_date, label)
-    const { data: existing } = await supabaseAdmin
-      .from('dtr_punches')
-      .select('id')
-      .eq('user_id', userId)
-      .eq('work_date', workDate)
-      .eq('label', label)
-      .single();
+    if (label === 'TIME IN') {
+      // TIME IN is only blocked while a shift is still open — once a shift is
+      // closed with TIME OUT, the same work_date can start another shift.
+      if (activeShiftOpen) {
+        return next(new AppError(
+          `You have an unfinished shift from ${activeShift.work_date} — please time out first`,
+          409
+        ));
+      }
+      // Starting a fresh shift: work_date is today
+      workDate = new Date().toISOString().split('T')[0];
+    } else {
+      // Non-TIME-IN punches belong to the active shift; they need one open.
+      if (!activeShiftOpen) {
+        return next(new AppError('No active shift — time in first', 409));
+      }
+      // Inherit the active shift's work_date (keeps overnight shifts on one day)
+      workDate = activeShift.work_date;
 
-    if (existing) {
-      return next(new AppError(`You have already punched ${label} for this shift`, 409));
+      // Duplicate guard within the current shift only
+      const { data: existing } = await supabaseAdmin
+        .from('dtr_punches')
+        .select('id')
+        .eq('user_id', userId)
+        .eq('label', label)
+        .gt('punched_at', activeShift.punched_at)
+        .limit(1)
+        .maybeSingle();
+
+      if (existing) {
+        return next(new AppError(`You have already punched ${label} for this shift`, 409));
+      }
     }
 
     let photoUrl = null;
@@ -319,6 +342,8 @@ export const getPunches = async (req, res, next) => {
       siteName: p.nearest_site,
       distance: p.distance_m,
       withinSite: p.within_site,
+      adminInserted: !!p.admin_inserted,
+      reviewStatus: p.review_status || null,
       // New fields
       employeeId: p.employee_id,
       employeeName: p.employee_name,
@@ -385,6 +410,115 @@ export const getPunchesForReview = async (req, res, next) => {
 };
 
 /**
+ * Admin override: close an employee's open (stale) shift by inserting a
+ * TIME OUT on their behalf — e.g. they forgot to time out yesterday.
+ * POST /api/dtr/punches/close-shift
+ * Body: { user_id: uuid, time_out: ISO datetime, notes?: string }
+ *
+ * Rules (per approved design):
+ *  - NO auto-approve: review_status stays NULL, so the override punch flows
+ *    through the normal flagged/review flow (it has no GPS => within_site=false
+ *    => shows up flagged for review like any other out-of-site punch).
+ *  - NO 16-hour guard: admin decides the departure time freely.
+ *  - The row is MARKED as admin-inserted: admin_inserted=true, inserted_by,
+ *    inserted_at. No selfie, no GPS (zeros — lat/lng/accuracy_m/within_site
+ *    are NOT NULL).
+ */
+export const closeShift = async (req, res, next) => {
+  try {
+    const { user_id: targetUserId, time_out: timeOutIso } = req.body;
+
+    if (!targetUserId) {
+      return next(new AppError('user_id is required', 400));
+    }
+    if (!timeOutIso || isNaN(new Date(timeOutIso).getTime())) {
+      return next(new AppError('A valid time_out ISO datetime is required', 400));
+    }
+    const timeOutAt = new Date(timeOutIso);
+    if (timeOutAt.getTime() > Date.now()) {
+      return next(new AppError('Time out cannot be in the future', 400));
+    }
+
+    // Find the target employee's most recent TIME IN (their open shift)
+    const { data: recent, error: fetchError } = await supabaseAdmin
+      .from('dtr_punches')
+      .select('*')
+      .eq('user_id', targetUserId)
+      .in('label', ['TIME IN', 'TIME OUT'])
+      .order('punched_at', { ascending: false })
+      .limit(1);
+
+    if (fetchError) {
+      return next(new AppError(fetchError.message, 400));
+    }
+
+    const lastPunch = recent?.[0];
+    if (!lastPunch || lastPunch.label !== 'TIME IN') {
+      return next(new AppError('No open shift found for this employee — their latest punch is not a TIME IN', 409));
+    }
+
+    const timeInAt = new Date(lastPunch.punched_at);
+    if (timeOutAt.getTime() <= timeInAt.getTime()) {
+      return next(new AppError('Time out must be after the open TIME IN (' + timeInAt.toLocaleString() + ')', 400));
+    }
+
+    // Get the employee's profile for the employee_id / full_name columns
+    const { data: profile } = await supabaseAdmin
+      .from('employee_profiles')
+      .select('employee_id, full_name')
+      .eq('id', targetUserId)
+      .single();
+
+    // Insert the TIME OUT on the employee's behalf.
+    // GPS columns are NOT NULL — use zeros; within_site=false keeps the punch
+    // visible in the flagged/review flow (no auto-approve).
+    const { data: punch, error: punchError } = await supabaseAdmin
+      .from('dtr_punches')
+      .insert({
+        user_id: targetUserId,
+        work_date: lastPunch.work_date,
+        label: 'TIME OUT',
+        punched_at: timeOutIso,
+        client_time: null,
+        lat: 0,
+        lng: 0,
+        accuracy_m: 0,
+        nearest_site: null,
+        distance_m: null,
+        within_site: false,
+        photo_url: null,
+        employee_id: profile?.employee_id || lastPunch.employee_id,
+        employee_name: profile?.full_name || lastPunch.employee_name,
+        full_location: 'Closed by admin override',
+        // Admin override marking + audit
+        admin_inserted: true,
+        inserted_by: req.user.id,
+        inserted_at: new Date().toISOString(),
+      })
+      .select('*')
+      .single();
+
+    if (punchError) {
+      return next(new AppError(punchError.message, 400));
+    }
+
+    res.status(201).json({
+      message: 'Shift closed by admin override',
+      punch: {
+        id: punch.id,
+        label: punch.label,
+        time: new Date(punch.punched_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        iso: punch.punched_at,
+        workDate: punch.work_date,
+        adminInserted: punch.admin_inserted,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
  * Approve/reject a flagged punch (admin/supervisor)
  * PATCH /api/dtr/punches/:id/review
  * Body: { action: 'approve' | 'reject', notes?: string }
@@ -426,13 +560,20 @@ export const getSites = async (req, res, next) => {
   try {
     const user = req.user;
 
-    // Fetch sites appropriate for user role
+    // Drivers only see driver sites (their punch geofences); everyone else
+    // (admin, safety officer, office staff) sees ALL sites — e.g. the worker
+    // site dropdown needs the driver/project sites too, not just Head Office.
     const userRole = user.role || 'Employee';
 
-    const { data: sites, error } = await supabaseAdmin
+    let query = supabaseAdmin
       .from('sites')
-      .select('name, lat, lng, radius_m')
-      .eq('type', userRole === 'Driver' ? 'driver' : 'office');
+      .select('name, lat, lng, radius_m, type');
+
+    if (userRole === 'Driver') {
+      query = query.eq('type', 'driver');
+    }
+
+    const { data: sites, error } = await query;
 
     if (error || !sites || sites.length === 0) {
       return res.json({ sites: [] });
@@ -443,6 +584,7 @@ export const getSites = async (req, res, next) => {
       lat: site.lat,
       lng: site.lng,
       radius_m: site.radius_m,
+      type: site.type,
     }));
 
     res.json({ sites: formattedSites });
@@ -522,6 +664,8 @@ export const getActiveShiftPunches = async (req, res, next) => {
       siteName: p.nearest_site,
       distance: p.distance_m,
       withinSite: p.within_site,
+      adminInserted: !!p.admin_inserted,
+      reviewStatus: p.review_status || null,
       employeeId: p.employee_id,
       employeeName: p.employee_name,
       fullLocation: p.full_location,
@@ -538,11 +682,178 @@ export const getActiveShiftPunches = async (req, res, next) => {
   }
 };
 
+/**
+ * Admin edit of an existing punch's time (and optionally its label).
+ * PATCH /api/dtr/punches/:id/edit
+ * Body: { punched_at?: ISO, label?: string, notes: string }
+ *
+ * Every edit is written to dtr_edit_log (who/when/old->new/reason) and the
+ * punch row is stamped edited_at/edited_by. The photo and GPS are NOT
+ * touched — the punch keeps its original selfie evidence.
+ */
+export const editPunch = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { punched_at: punchedAtIso, label, notes } = req.body;
+
+    if (!notes || !String(notes).trim()) {
+      return next(new AppError('A reason (notes) is required for editing a punch', 400));
+    }
+
+    const VALID_LABELS = [
+      'AM IN', 'AM OUT', 'PM IN', 'PM OUT', 'OT IN', 'OT OUT',
+      'TIME IN', 'BREAK OUT', 'BREAK IN', 'TIME OUT',
+    ];
+    if (label !== undefined && !VALID_LABELS.includes(label)) {
+      return next(new AppError(`Invalid label "${label}"`, 400));
+    }
+    if (punchedAtIso === undefined && label === undefined) {
+      return next(new AppError('Nothing to change — provide punched_at and/or label', 400));
+    }
+
+    let punchedAt;
+    if (punchedAtIso !== undefined) {
+      if (!punchedAtIso || isNaN(new Date(punchedAtIso).getTime())) {
+        return next(new AppError('A valid punched_at ISO datetime is required', 400));
+      }
+      punchedAt = new Date(punchedAtIso);
+      if (punchedAt.getTime() > Date.now()) {
+        return next(new AppError('Punch time cannot be in the future', 400));
+      }
+    }
+
+    const { data: punch, error: fetchError } = await supabaseAdmin
+      .from('dtr_punches')
+      .select('*')
+      .eq('id', id)
+      .single();
+
+    if (fetchError || !punch) {
+      return next(new AppError('Punch not found', 404));
+    }
+
+    // Hard invariants (future-check above) are enforced here. Sequence
+    // sanity (TIME IN before its TIME OUT) is validated in the UI, where
+    // the full day is visible — admins may legitimately fix pairing by
+    // editing two punches in sequence.
+
+    const oldLabel = punch.label;
+    const newLabel = label !== undefined ? label : oldLabel;
+    const oldTime = punch.punched_at;
+    const newTime = punchedAt ? punchedAt.toISOString() : oldTime;
+    const changedTime = newTime !== oldTime;
+    const changedLabel = newLabel !== oldLabel;
+
+    if (!changedTime && !changedLabel) {
+      return next(new AppError('No change — the punch already has those values', 400));
+    }
+
+    const { data: updated, error: updateError } = await supabaseAdmin
+      .from('dtr_punches')
+      .update({
+        ...(changedTime ? { punched_at: newTime } : {}),
+        ...(changedLabel ? { label: newLabel } : {}),
+        edited_at: new Date().toISOString(),
+        edited_by: req.user.id,
+      })
+      .eq('id', id)
+      .select('*')
+      .single();
+
+    if (updateError) {
+      return next(new AppError(updateError.message, 400));
+    }
+
+    const summary = [
+      changedLabel ? `${oldLabel} -> ${newLabel}` : newLabel,
+      changedTime
+        ? `${fmtTime(oldTime)} -> ${fmtTime(newTime)}`
+        : fmtTime(oldTime),
+    ].join(' · ');
+
+    // Append-only audit entry (service role bypasses RLS)
+    const { error: logError } = await supabaseAdmin.from('dtr_edit_log').insert({
+      punch_id: id,
+      edited_by: req.user.id,
+      action: changedLabel ? 'label_and_time' : 'edit_time',
+      summary,
+      old_value: { label: oldLabel, punched_at: oldTime },
+      new_value: { label: newLabel, punched_at: newTime },
+      notes: String(notes).trim(),
+    });
+
+    if (logError) {
+      // The edit already happened; surface the audit failure loudly but
+      // don't roll back — the update is still valid, the log write failed.
+      return next(new AppError('Punch edited but audit log write failed: ' + logError.message, 500));
+    }
+
+    res.json({
+      message: 'Punch edited',
+      punch: {
+        id: updated.id,
+        label: updated.label,
+        time: new Date(updated.punched_at).toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+        iso: updated.punched_at,
+        workDate: updated.work_date,
+        editedAt: updated.edited_at,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * List audit entries for the admin punch-edit log.
+ * GET /api/dtr/punches/edits?limit=100
+ * Optional: ?punch_id=<uuid> to filter to one punch.
+ */
+export const getEditLog = async (req, res, next) => {
+  try {
+    const limit = Math.min(Number(req.query.limit) || 100, 500);
+    let query = supabaseAdmin
+      .from('dtr_edit_log')
+      .select('*')
+      .order('edited_at', { ascending: false })
+      .limit(limit);
+
+    if (req.query.punch_id) {
+      query = query.eq('punch_id', req.query.punch_id);
+    }
+
+    const { data, error } = await query;
+    if (error) {
+      return next(new AppError(error.message, 400));
+    }
+
+    res.json({ edits: data || [] });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/** Compact local time for audit summaries, e.g. "Dec 17, 8:05 AM" */
+function fmtTime(iso) {
+  return new Date(iso).toLocaleString([], {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 export const dtrController = {
   createPunch,
   getPunches,
   getPunchesForReview,
   reviewPunch,
+  closeShift,
   getActiveShiftPunches,
   getSites,
+  editPunch,
+  getEditLog,
 };

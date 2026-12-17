@@ -10,8 +10,6 @@ import { toast } from "react-toastify";
 /* -------------------------------------------------------------------------- */
 
 interface EmployeeProfilePageProps {
-  /** Role-specific title */
-  pageTitle?: string;
   /** Whether to show safety certifications section (for Safety Officers) */
   showCertifications?: boolean;
   /** Whether to show driver-specific fields (license expiry, etc.) */
@@ -25,7 +23,6 @@ interface EmployeeProfilePageProps {
 /* -------------------------------------------------------------------------- */
 
 export default function EmployeeProfilePage({
-  pageTitle = "My Profile",
   showCertifications = false,
   showDriverFields = false,
   showRoleBadge = true,
@@ -163,7 +160,7 @@ export default function EmployeeProfilePage({
 
   if (authLoading) {
     return (
-      <PageShell persona="employee" title={pageTitle}>
+      <PageShell>
         <div className="flex items-center justify-center h-64">
           <div className="animate-spin rounded-full h-12 w-12 border-4 border-emerald-500 border-t-transparent" />
         </div>
@@ -173,7 +170,7 @@ export default function EmployeeProfilePage({
 
   if (!user) {
     return (
-      <PageShell persona="employee" title={pageTitle}>
+      <PageShell>
         <div className="flex items-center justify-center h-64">
           <p className="text-zinc-500">Please log in</p>
         </div>
@@ -185,15 +182,7 @@ export default function EmployeeProfilePage({
   const role = metadata.role_name || metadata.role || "Employee";
 
   return (
-    <PageShell
-      persona="employee"
-      title={pageTitle}
-      subtitle={showCertifications
-        ? "Manage your personal information and safety certifications"
-        : showDriverFields
-        ? "Account and driver information"
-        : "Manage your personal information and account"}
-    >
+    <PageShell>
       <div className="space-y-6">
         {/* Profile Header Card */}
         <Card className="p-6">
