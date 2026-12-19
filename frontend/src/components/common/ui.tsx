@@ -1,9 +1,20 @@
-import type {
+import {
   ButtonHTMLAttributes,
   InputHTMLAttributes,
   ReactNode,
   SelectHTMLAttributes,
+  TextareaHTMLAttributes,
 } from "react";
+import { IonModal, IonHeader, IonToolbar, IonTitle, IonContent, IonButton, IonButtons } from '@ionic/react';
+
+interface ModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  title: string;
+  children: ReactNode;
+  size?: 'small' | 'medium' | 'large';
+}
+
 export const Card = ({
   children,
   className = "",
@@ -17,6 +28,7 @@ export const Card = ({
     {children}
   </section>
 );
+
 export const Button = ({
   className = "",
   ...p
@@ -26,6 +38,7 @@ export const Button = ({
     {...p}
   />
 );
+
 export const Input = ({
   className = "",
   helpText,
@@ -44,6 +57,7 @@ export const Input = ({
     )}
   </div>
 );
+
 export const Select = ({
   className = "",
   children,
@@ -68,6 +82,7 @@ export const Select = ({
       {children}
     </select>
   );
+
 export const Badge = ({
   children,
   tone = "zinc",
@@ -79,7 +94,7 @@ export const Badge = ({
     zinc: "bg-zinc-100 text-zinc-600",
     emerald: "bg-emerald-50 text-emerald-700",
     amber: "bg-amber-50 text-amber-700",
-    rose: "bg-rose-50 text-rose-700",
+    rose: "bg-rose-50 text-rose-600",
     blue: "bg-blue-50 text-blue-700",
     orange: "bg-orange-50 text-orange-700",
   }[tone];
@@ -91,11 +106,13 @@ export const Badge = ({
     </span>
   );
 };
+
 export const Label = ({ children }: { children: ReactNode }) => (
   <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-widest text-zinc-500">
     {children}
   </label>
 );
+
 export const PageTitle = ({
   title,
   subtitle,
@@ -108,6 +125,7 @@ export const PageTitle = ({
     <p className="mt-0.5 text-sm text-zinc-500">{subtitle}</p>
   </div>
 );
+
 export const Icon = ({
   name,
   className = "",
@@ -124,4 +142,18 @@ export const Textarea = ({
     className={`rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-zinc-400 focus:ring-2 focus:ring-zinc-100 ${className}`}
     {...p}
   />
+);
+
+export const Modal = ({ isOpen, onClose, title, children, size }: ModalProps) => (
+  <IonModal isOpen={isOpen} onDidDismiss={onClose} className={`modal-wrapper ${size ?? 'modal-size-md'}`}>
+    <IonHeader>
+      <IonToolbar>
+        <IonTitle>{title}</IonTitle>
+        <IonButtons slot="end">
+          <IonButton onClick={onClose}>Close</IonButton>
+        </IonButtons>
+      </IonToolbar>
+    </IonHeader>
+    <IonContent className="ion-padding">{children}</IonContent>
+  </IonModal>
 );

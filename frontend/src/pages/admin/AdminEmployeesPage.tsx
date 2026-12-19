@@ -342,7 +342,7 @@ export default function AdminEmployeesPage() {
                 </td>
                 <td>
                   <div>{e.email}</div>
-                  <div className="text-xs text-zinc-400">{e.phone || "+63 917 555 0101"}</div>
+                  <div className="text-xs text-zinc-400">{e.phone || "-"}</div>
                 </td>
                 <td>{e.department || "-"}</td>
                 <td>{e.role?.name || "Not assigned"}</td>
@@ -712,7 +712,7 @@ export default function AdminEmployeesPage() {
                         </div>
                         <div>
                           <Label>Position</Label>
-                          {emp.position || isWorkerView ? emp.site || "-" : "-"}
+                          {emp.position || "-"}
                         </div>
                         <div>
                           <Label>Role</Label>

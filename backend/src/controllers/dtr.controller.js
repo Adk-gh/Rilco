@@ -67,9 +67,30 @@ function isValidLabel(label) {
 }
 
 /**
+ * Resolve a worker reference to their employee_profiles row.
+ * The reference may be the human employee_id string (e.g. "EMP-0007") or
+ * the profile UUID — worker_safety_officers stores profile UUIDs on both
+ * ends, so anything compared against it must be resolved to a UUID first.
+ * Returns null when no profile matches.
+ */
+async function resolveWorkerProfile(reference) {
+  if (!reference) return null;
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(reference);
+  const { data } = await supabaseAdmin
+    .from('employee_profiles')
+    .select('id, employee_id, full_name')
+    .eq(isUuid ? 'id' : 'employee_id', reference)
+    .maybeSingle();
+  return data || null;
+}
+
+/**
  * Create a DTR punch with server-side geofence validation
  * POST /api/dtr/punches
  * Body: label, lat, lng, accuracy, photo (multipart file)
+ *
+ * Safety officers can punch for workers by providing employee_id in the request body.
+ * The employee_id field in req.body specifies the worker for whom the punch is being made.
  */
 export const createPunch = async (req, res, next) => {
   try {
@@ -88,11 +109,40 @@ export const createPunch = async (req, res, next) => {
     const dbEmployeeName = profile?.full_name || user?.user_metadata?.full_name || '';
 
     // Parse multipart form data (photo + fields)
-    const { label, lat, lng, accuracy, client_time, employee_id, employee_name, full_location } = req.body;
+    const { label, lat, lng, accuracy, client_time, employee_id: requestEmployeeId, employee_name: requestEmployeeName, full_location } = req.body;
+
+    // Determine if this is a safety officer punching for a worker
+    const isPunchingForWorker = requestEmployeeId && requestEmployeeId !== dbEmployeeId;
+    let targetUserId = userId;
+
+    let workerProfile = null;
+
+    if (isPunchingForWorker) {
+      // Resolve the worker reference (employee_id string or profile UUID) to
+      // their profile — the join table stores profile UUIDs, not EMP strings
+      workerProfile = await resolveWorkerProfile(requestEmployeeId);
+      if (!workerProfile) {
+        return next(new AppError('Worker not found', 404));
+      }
+
+      // Verify the safety officer is assigned to this worker
+      const { data: assignment, error: assignmentError } = await supabaseAdmin
+        .from('worker_safety_officers')
+        .select('worker_id')
+        .eq('safety_officer_id', userId)
+        .eq('worker_id', workerProfile.id)
+        .maybeSingle();
+
+      if (assignmentError || !assignment) {
+        return next(new AppError('You are not authorized to punch for this worker', 403));
+      }
+
+      targetUserId = workerProfile.id;
+    }
 
     // Use employee info from database (employee_profiles) as authoritative source
-    const employeeId = employee_id || dbEmployeeId;
-    const employeeName = employee_name || dbEmployeeName;
+    const employeeId = workerProfile?.employee_id || requestEmployeeId || dbEmployeeId;
+    const employeeName = workerProfile?.full_name || requestEmployeeName || dbEmployeeName;
 
     // Validation - ensure valid numeric values with safe defaults
     if (!label || !isValidLabel(label)) {
@@ -114,13 +164,14 @@ export const createPunch = async (req, res, next) => {
     }
 
     // TRIP START doesn't require a photo (it's just a trip marker)
-    // Other punches require a selfie photo
+    // When safety officer punches for a worker, no selfie is needed — audit trail only
+    // Other punches (employee self-punches) require a selfie photo
     const isTripStart = label === 'TRIP START';
-    if (!isTripStart && !req.file) {
+    if (!isTripStart && !isPunchingForWorker && !req.file) {
       return next(new AppError('Selfie photo is required', 400));
     }
 
-    if (!isTripStart) {
+    if (!isTripStart && !isPunchingForWorker) {
       if (req.file.mimetype !== 'image/jpeg') {
         return next(new AppError('Photo must be JPEG format', 400));
       }
@@ -141,7 +192,9 @@ export const createPunch = async (req, res, next) => {
 
     const enforceGeofence = settings?.value === 'true';
 
-    if (enforceGeofence && !withinSite) {
+    if (enforceGeofence && !withinSite && !isPunchingForWorker) {
+      // Officer-for-worker punches are exempt: the officer is at their own
+      // position (often lat/lng 0, no GPS) and vouches for the worker's site.
       return next(new AppError(
         `You must be within ${distanceM} m of ${nearestSite} to punch. Current distance: ${distanceM} m`,
         400
@@ -150,6 +203,11 @@ export const createPunch = async (req, res, next) => {
 
     // Server timestamp (source of truth)
     const punchedAt = new Date().toISOString();
+
+    // Shift validation: when safety officer punches for a worker, we check
+    // the worker's shift status (not the officer's). For self-punches, use
+    // the user's own shift.
+    const shiftUserId = targetUserId;
 
     // Split-shift support: find the user's most recent TIME IN and whether it
     // has been closed by a TIME OUT. An unclosed TIME IN is the "active shift";
@@ -162,7 +220,7 @@ export const createPunch = async (req, res, next) => {
       const { data: lastIn, error: lastInError } = await supabaseAdmin
         .from('dtr_punches')
         .select('id, work_date, punched_at')
-        .eq('user_id', userId)
+        .eq('user_id', shiftUserId)
         .eq('label', 'TIME IN')
         .order('punched_at', { ascending: false })
         .limit(1)
@@ -177,7 +235,7 @@ export const createPunch = async (req, res, next) => {
         const { data: timeOut } = await supabaseAdmin
           .from('dtr_punches')
           .select('id')
-          .eq('user_id', userId)
+          .eq('user_id', shiftUserId)
           .eq('label', 'TIME OUT')
           .gt('punched_at', lastIn.punched_at)
           .order('punched_at', { ascending: true })
@@ -192,10 +250,10 @@ export const createPunch = async (req, res, next) => {
       // TIME IN is only blocked while a shift is still open — once a shift is
       // closed with TIME OUT, the same work_date can start another shift.
       if (activeShiftOpen) {
-        return next(new AppError(
-          `You have an unfinished shift from ${activeShift.work_date} — please time out first`,
-          409
-        ));
+        const errorMsg = isPunchingForWorker
+          ? `This worker has an unfinished shift from ${activeShift.work_date} — punch them out first`
+          : `You have an unfinished shift from ${activeShift.work_date} — please time out first`;
+        return next(new AppError(errorMsg, 409));
       }
       // Starting a fresh shift: work_date is today
       workDate = new Date().toISOString().split('T')[0];
@@ -211,7 +269,7 @@ export const createPunch = async (req, res, next) => {
       const { data: existing } = await supabaseAdmin
         .from('dtr_punches')
         .select('id')
-        .eq('user_id', userId)
+        .eq('user_id', shiftUserId)
         .eq('label', label)
         .gt('punched_at', activeShift.punched_at)
         .limit(1)
@@ -228,7 +286,7 @@ export const createPunch = async (req, res, next) => {
     if (req.file) {
       // Upload photo to Supabase Storage
       const fileExt = 'jpg';
-      const fileName = `${userId}/${workDate}/${label.replace(' ', '_')}_${Date.now()}.${fileExt}`;
+      const fileName = `${shiftUserId}/${workDate}/${label.replace(' ', '_')}_${Date.now()}.${fileExt}`;
 
       const { data: uploadData, error: uploadError } = await supabaseAdmin.storage
         .from('dtr-photos')
@@ -252,11 +310,13 @@ export const createPunch = async (req, res, next) => {
       photoUrl = urlData.publicUrl;
     }
 
-    // Insert punch record
+    // Insert punch record with audit trail
+    // inserted_by records who made the punch (safety officer when punching for worker,
+    // the user themselves when punching for themselves)
     const { data: punch, error: punchError } = await supabaseAdmin
       .from('dtr_punches')
       .insert({
-        user_id: userId,
+        user_id: shiftUserId,
         work_date: workDate,
         label,
         punched_at: punchedAt,
@@ -272,6 +332,7 @@ export const createPunch = async (req, res, next) => {
         employee_id: employeeId,
         employee_name: employeeName,
         full_location: full_location || null,
+        inserted_by: userId,
       })
       .select('*')
       .single();
@@ -311,18 +372,52 @@ export const createPunch = async (req, res, next) => {
 
 /**
  * Get punches for current user for a specific date
- * GET /api/dtr/punches?date=YYYY-MM-DD
+ * GET /api/dtr/punches?date=YYYY-MM-DD&employee_id=<uuid>
+ * For safety officers, can specify employee_id to fetch punches for a specific worker
  */
 export const getPunches = async (req, res, next) => {
   try {
     const userId = req.user.id;
-    const { date } = req.query;
+    const { date, employee_id } = req.query;
     const workDate = date || new Date().toISOString().split('T')[0];
+
+    // Resolve the requester's role from employee_profiles (req.user is the raw
+    // Supabase auth user and carries no role field)
+    const { data: profile } = await supabaseAdmin
+      .from('employee_profiles')
+      .select('role:roles(name)')
+      .eq('id', userId)
+      .single();
+    const userRole = profile?.role?.name || 'Employee';
+
+    // If employee_id provided (safety officer mode), fetch for that worker.
+    // Safety officers may only view workers assigned to them; admins may view anyone.
+    let targetUserId = userId;
+
+    if (employee_id && employee_id !== userId) {
+      // The param may be an EMP string or a profile UUID — resolve it, since
+      // dtr_punches.user_id and the join table both store profile UUIDs
+      const workerProfile = await resolveWorkerProfile(employee_id);
+      if (workerProfile && userRole === 'Admin') {
+        targetUserId = workerProfile.id;
+      } else if (workerProfile && userRole === 'Safety Officer') {
+        const { data: assignment } = await supabaseAdmin
+          .from('worker_safety_officers')
+          .select('worker_id')
+          .eq('safety_officer_id', userId)
+          .eq('worker_id', workerProfile.id)
+          .maybeSingle();
+
+        if (assignment) {
+          targetUserId = workerProfile.id;
+        }
+      }
+    }
 
     const { data, error } = await supabaseAdmin
       .from('dtr_punches')
       .select('*')
-      .eq('user_id', userId)
+      .eq('user_id', targetUserId)
       .eq('work_date', workDate)
       .order('punched_at');
 

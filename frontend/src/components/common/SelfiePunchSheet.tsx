@@ -15,7 +15,7 @@ export type Punch = {
   label: string;
   time: string; // hh:mm for display
   iso: string; // ISO timestamp at capture
-  photo: string; // JPEG data URL with overlay burned in
+  photo?: string; // JPEG data URL with overlay burned in (optional for officer punches)
   lat: number;
   lng: number;
   accuracy: number; // meters

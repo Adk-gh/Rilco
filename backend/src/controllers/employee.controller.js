@@ -29,15 +29,16 @@ async function fetchEmployeeFull(id) {
  * Flatten the nested PostgREST embed into a plain officer list, in place:
  *   safety_officers: [{ safety_officer_id: { id, full_name, employee_id } }]
  * becomes
- *   safety_officers: [{ id, full_name, employee_id }]
+ *   assigned_safety_officers: [{ id, full_name, employee_id }]
  * Pass an array of rows (or a single row wrapped in an array).
  */
 function flattenSafetyOfficers(rows) {
   for (const row of rows || []) {
     if (Array.isArray(row?.safety_officers)) {
-      row.safety_officers = row.safety_officers
+      row.assigned_safety_officers = row.safety_officers
         .map((entry) => entry?.safety_officer_id)
         .filter(Boolean);
+      delete row.safety_officers;
     }
   }
   return rows;

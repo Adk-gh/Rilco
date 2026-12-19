@@ -23,6 +23,10 @@ export type DTRPunchResponse = {
   employeeId?: string;
   employeeName?: string;
   fullLocation?: string;
+  // Shift-related fields
+  time_in?: string;
+  break_out_time?: string;
+  break_in_time?: string;
 };
 
 /** Deprecated: Use DTRPunchResponse instead */
@@ -166,10 +170,16 @@ export const dtrService = {
 
   /**
    * Get punches for current user for a specific date
+   * For safety officers, can specify employee_id to fetch punches for a specific worker
+   * @param date - Date in YYYY-MM-DD format (defaults to today)
+   * @param employeeId - Optional employee ID to fetch punches for a specific worker (safety officer mode)
    */
-  async getPunches(date?: string): Promise<DTRPunchResponse[]> {
+  async getPunches(date?: string, employeeId?: string): Promise<DTRPunchResponse[]> {
     const token = localStorage.getItem('supabase.auth.token');
-    const query = date ? `?date=${date}` : '';
+    const params = new URLSearchParams();
+    if (date) params.append('date', date);
+    if (employeeId) params.append('employee_id', employeeId);
+    const query = params.toString() ? `?${params.toString()}` : '';
 
     const headers: HeadersInit = {
       'Content-Type': 'application/json',
