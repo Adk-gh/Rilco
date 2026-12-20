@@ -34,6 +34,8 @@ export function isoOf(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+export type PickerMode = "date" | "week";
+
 export interface DatePickerProps {
   /** Selected date as YYYY-MM-DD ("" = none selected) */
   value: string;
@@ -45,11 +47,16 @@ export interface DatePickerProps {
   disabled?: boolean;
   placeholder?: string;
   className?: string;
+  /** Selection mode: single date or full week (Mon–Sun) */
+  mode?: PickerMode;
+  /** For week mode: returns the Monday of the selected week */
+  onWeekChange?: (weekStart: string) => void;
 }
 
 /**
  * Reusable custom date picker: a trigger button plus a month-calendar popover.
  * No external date library — the value is a plain local "YYYY-MM-DD" string.
+ * Supports "date" (single day) and "week" (Mon–Sun) modes.
  */
 export const DatePicker = ({
   value,
@@ -59,10 +66,33 @@ export const DatePicker = ({
   disabled = false,
   placeholder = "Select date",
   className = "",
-}: DatePickerProps) => {
+  mode = "date",
+  onWeekChange,
+}: DatePickerProps): React.ReactNode => {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const selected = parseISODate(value);
+
+  // For week mode: compute the Monday of the selected week
+  const selectedWeekStart = selected
+    ? (() => {
+        const d = new Date(selected);
+        const day = d.getDay();
+        const diff = day === 0 ? -6 : 1 - day; // Monday = 1, Sunday = 0 -> -6
+        d.setDate(d.getDate() + diff);
+        d.setHours(0, 0, 0, 0);
+        return d;
+      })()
+    : null;
+
+  // For week mode: the Sunday that closes the selected week (for the range display)
+  const selectedWeekEnd = selectedWeekStart
+    ? (() => {
+        const d = new Date(selectedWeekStart);
+        d.setDate(d.getDate() + 6);
+        return d;
+      })()
+    : null;
 
   // Month currently shown in the calendar grid
   const [view, setView] = useState(() => {
@@ -122,9 +152,56 @@ export const DatePicker = ({
   const todayIso = isoOf(new Date());
   const showToday = (!min || todayIso >= min) && (!max || todayIso <= max);
 
+  // Compute display string based on mode
   const display = selected
-    ? `${MONTHS[selected.getMonth()].slice(0, 3)} ${selected.getDate()}, ${selected.getFullYear()}`
+    ? mode === "week" && selectedWeekStart
+      ? selectedWeekEnd
+        ? `${MONTHS[selectedWeekStart.getMonth()].slice(0, 3)} ${selectedWeekStart.getDate()} – ${MONTHS[selectedWeekEnd.getMonth()].slice(0, 3)} ${selectedWeekEnd.getDate()}, ${selectedWeekEnd.getFullYear()}`
+        : `${MONTHS[selected.getMonth()].slice(0, 3)} ${selected.getDate()}, ${selected.getFullYear()}`
+      : `${MONTHS[selected.getMonth()].slice(0, 3)} ${selected.getDate()}, ${selected.getFullYear()}`
     : "";
+
+  // Week mode: when clicking a day, select the Mon–Sun week containing it
+  const handleDayClick = (cellIso: string) => {
+    if (mode === "week") {
+      const d = parseISODate(cellIso);
+      if (!d) return;
+      const day = d.getDay();
+      const diff = day === 0 ? -6 : 1 - day; // Monday = 1
+      const weekStart = new Date(d);
+      weekStart.setDate(d.getDate() + diff);
+      weekStart.setHours(0, 0, 0, 0);
+      const weekStartIso = isoOf(weekStart);
+      onWeekChange?.(weekStartIso);
+      // Also fire onChange with the clicked day for backward compat
+      onChange(cellIso);
+    } else {
+      onChange(cellIso);
+    }
+    setOpen(false);
+  };
+
+  // Check if a cell is in the selected week (for highlighting)
+  const isInSelectedWeek = (cellIso: string) => {
+    if (!selectedWeekStart) return false;
+    const weekEnd = new Date(selectedWeekStart);
+    weekEnd.setDate(weekEnd.getDate() + 6);
+    const weekEndIso = isoOf(weekEnd);
+    return cellIso >= isoOf(selectedWeekStart) && cellIso <= weekEndIso;
+  };
+
+  // Check if a cell is the start of the selected week (Monday)
+  const isWeekStart = (cellIso: string) => {
+    return selectedWeekStart ? cellIso === isoOf(selectedWeekStart) : false;
+  };
+
+  // Check if a cell is the end of the selected week (Sunday)
+  const isWeekEnd = (cellIso: string) => {
+    if (!selectedWeekStart) return false;
+    const weekEnd = new Date(selectedWeekStart);
+    weekEnd.setDate(weekEnd.getDate() + 6);
+    return cellIso === isoOf(weekEnd);
+  };
 
   return (
     <div ref={rootRef} className={`relative ${className}`}>
@@ -149,7 +226,7 @@ export const DatePicker = ({
       {open && (
         <div
           role="dialog"
-          aria-label="Choose date"
+          aria-label={mode === "week" ? "Choose week" : "Choose date"}
           className="absolute left-0 top-full z-50 mt-1.5 w-72 rounded-2xl border border-zinc-200 bg-white p-3 shadow-xl"
         >
           {/* Month header */}
@@ -190,7 +267,9 @@ export const DatePicker = ({
 
             {/* Day grid */}
             {cells.map((c) => {
-              const isSelected = c.iso === value;
+              const isSelected = mode === "date" ? c.iso === value : isInSelectedWeek(c.iso);
+              const isWeekStartCell = isWeekStart(c.iso);
+              const isWeekEndCell = isWeekEnd(c.iso);
               const isToday = c.iso === todayIso;
               const outOfRange = (min && c.iso < min) || (max && c.iso > max);
               return (
@@ -198,13 +277,12 @@ export const DatePicker = ({
                   key={c.iso}
                   type="button"
                   disabled={!!outOfRange}
-                  onClick={() => {
-                    onChange(c.iso);
-                    setOpen(false);
-                  }}
+                  onClick={() => handleDayClick(c.iso)}
                   className={`flex h-8 w-full items-center justify-center rounded-lg text-sm transition ${
                     isSelected
-                      ? "bg-zinc-900 font-semibold text-white"
+                      ? isWeekStartCell || isWeekEndCell
+                        ? "bg-zinc-900 font-semibold text-white"
+                        : "bg-zinc-100 text-zinc-900"
                       : outOfRange
                         ? "cursor-not-allowed text-zinc-300"
                         : c.inMonth
@@ -223,7 +301,18 @@ export const DatePicker = ({
             <button
               type="button"
               onClick={() => {
-                onChange(todayIso);
+                if (mode === "week") {
+                  const d = new Date();
+                  const day = d.getDay();
+                  const diff = day === 0 ? -6 : 1 - day;
+                  const weekStart = new Date(d);
+                  weekStart.setDate(d.getDate() + diff);
+                  weekStart.setHours(0, 0, 0, 0);
+                  onWeekChange?.(isoOf(weekStart));
+                  onChange(todayIso);
+                } else {
+                  onChange(todayIso);
+                }
                 setOpen(false);
               }}
               className="mt-2 w-full rounded-lg border border-zinc-200 py-1.5 text-xs font-semibold text-zinc-600 transition hover:bg-zinc-50"

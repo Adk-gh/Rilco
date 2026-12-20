@@ -371,15 +371,19 @@ export const createPunch = async (req, res, next) => {
 };
 
 /**
- * Get punches for current user for a specific date
+ * Get punches for current user for a specific date or date range
  * GET /api/dtr/punches?date=YYYY-MM-DD&employee_id=<uuid>
+ * GET /api/dtr/punches?start=YYYY-MM-DD&end=YYYY-MM-DD&employee_id=<uuid>
  * For safety officers, can specify employee_id to fetch punches for a specific worker
  */
 export const getPunches = async (req, res, next) => {
   try {
     const userId = req.user.id;
-    const { date, employee_id } = req.query;
+    const { date, start, end, employee_id } = req.query;
+
+    // Support both single date and date range
     const workDate = date || new Date().toISOString().split('T')[0];
+    const hasRange = start && end;
 
     // Resolve the requester's role from employee_profiles (req.user is the raw
     // Supabase auth user and carries no role field)
@@ -414,12 +418,19 @@ export const getPunches = async (req, res, next) => {
       }
     }
 
-    const { data, error } = await supabaseAdmin
+    let query = supabaseAdmin
       .from('dtr_punches')
       .select('*')
       .eq('user_id', targetUserId)
-      .eq('work_date', workDate)
       .order('punched_at');
+
+    if (hasRange) {
+      query = query.gte('work_date', start).lte('work_date', end);
+    } else {
+      query = query.eq('work_date', workDate);
+    }
+
+    const { data, error } = await query;
 
     if (error) {
       return next(new AppError(error.message, 400));
@@ -439,6 +450,8 @@ export const getPunches = async (req, res, next) => {
       withinSite: p.within_site,
       adminInserted: !!p.admin_inserted,
       reviewStatus: p.review_status || null,
+      // Business day the punch belongs to (overnight shifts stay on one day)
+      workDate: p.work_date,
       // New fields
       employeeId: p.employee_id,
       employeeName: p.employee_name,

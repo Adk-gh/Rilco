@@ -19,6 +19,8 @@ export type DTRPunchResponse = {
   adminInserted?: boolean;
   /** Review queue state: 'approved' | 'rejected' | null (pending) */
   reviewStatus?: string | null;
+  /** Business day (YYYY-MM-DD) this punch belongs to — overnight shifts keep one work_date */
+  workDate?: string;
   // New fields from database (authoritative source)
   employeeId?: string;
   employeeName?: string;
@@ -169,15 +171,17 @@ export const dtrService = {
   },
 
   /**
-   * Get punches for current user for a specific date
+   * Get punches for current user for a specific date or date range
    * For safety officers, can specify employee_id to fetch punches for a specific worker
-   * @param date - Date in YYYY-MM-DD format (defaults to today)
+   * @param options - Date options: either single date (date) or range (start, end)
    * @param employeeId - Optional employee ID to fetch punches for a specific worker (safety officer mode)
    */
-  async getPunches(date?: string, employeeId?: string): Promise<DTRPunchResponse[]> {
+  async getPunches(options?: { date?: string; start?: string; end?: string }, employeeId?: string): Promise<DTRPunchResponse[]> {
     const token = localStorage.getItem('supabase.auth.token');
     const params = new URLSearchParams();
-    if (date) params.append('date', date);
+    if (options?.date) params.append('date', options.date);
+    if (options?.start) params.append('start', options.start);
+    if (options?.end) params.append('end', options.end);
     if (employeeId) params.append('employee_id', employeeId);
     const query = params.toString() ? `?${params.toString()}` : '';
 

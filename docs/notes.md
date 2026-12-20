@@ -36,6 +36,8 @@ in the add employee modal i want the role field to be the first field since i wa
 
 worker can have multiple safety officers just incase one is absent or busy other safety officers can time them in or time out(they just have to go to them)
 
+also the SafetyOfficerDashboardPage.tsx. should be the page where in safety officers time in, break out, break in and time out workers.
+
 ***
 
 todo:
@@ -50,7 +52,7 @@ add a validation to make sure that every first letter of name is capitalized and
 
 i still have to consider the Total OT night diff, and the other things like sss pagibig philhealth.(total deduction)
 
-also the SafetyOfficerDashboardPage.tsx. should be the page where in safety officers time in, break out, break in and time out workers.&#x20;
+weeklydtr of employees should be able to see the other weeks dtr their previous weeks record should be accessible
 
 \
 npx freellmapi launch-codex --url <http://127.0.0.1:31415>

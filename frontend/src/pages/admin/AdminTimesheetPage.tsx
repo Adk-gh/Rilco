@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import PageShell from "../../components/common/PageShell";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
-import { Badge, Button, Card, Icon, Input, Select } from "../../components/common/ui";
+import { Badge, Button, Card, Icon, Input } from "../../components/common/ui";
 import {
   adminTimesheetService,
   downloadWeekCsv,
@@ -14,13 +14,7 @@ import {
 import type { TripInfo } from "../../services/admin.timesheet.service";
 import dtrService from "../../services/dtr.service";
 import TimePicker from "../../components/common/TimePicker";
-
-/** Monday of the week containing `d`, as YYYY-MM-DD */
-function mondayISO(d: Date): string {
-  const dow = (d.getDay() + 6) % 7; // 0 = Monday
-  const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - dow);
-  return `${mon.getFullYear()}-${String(mon.getMonth() + 1).padStart(2, "0")}-${String(mon.getDate()).padStart(2, "0")}`;
-}
+import DatePicker from "../../components/common/DatePicker";
 
 const fmtShort = (iso: string) =>
   new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
@@ -104,6 +98,15 @@ function collectFlaggedPunches(row: EmployeeWeek): FlaggedPunch[] {
     .filter((p): p is FlaggedPunch => p !== null);
 }
 
+/** Monday of the week containing `d`, as YYYY-MM-DD */
+function mondayISO(d: Date): string {
+  const dow = (d.getDay() + 6) % 7; // 0 = Monday
+  const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - dow);
+  return `${mon.getFullYear()}-${pad(mon.getMonth() + 1)}-${pad(mon.getDate())}`;
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
 export default function AdminTimesheetPage() {
   const [weekStart, setWeekStart] = useState(() => mondayISO(new Date()));
   const [rows, setRows] = useState<EmployeeWeek[]>([]);
@@ -112,16 +115,19 @@ export default function AdminTimesheetPage() {
   const [tripsOpenId, setTripsOpenId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [approving, setApproving] = useState(false);
 
   const weekEnd = useMemo(() => addDays(weekStart, 6), [weekStart]);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  const loadData = useCallback(async (start: string) => {
+    const isRefresh = start !== weekStart;
+    if (isRefresh) setRefreshing(true);
+    else setLoading(true);
     setError(null);
     try {
-      const data = await adminTimesheetService.getWeekData(weekStart);
+      const data = await adminTimesheetService.getWeekData(start);
       setRows(data.rows);
       // drop expansion if that employee is no longer in the list
       setOpenId((prev) =>
@@ -132,13 +138,16 @@ export default function AdminTimesheetPage() {
       setRows([]);
       setError(err instanceof Error ? err.message : "Failed to load timesheets");
     } finally {
+      setRefreshing(false);
       setLoading(false);
     }
   }, [weekStart]);
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    // Initial load on mount
+    loadData(weekStart);
+    // Fetch sites for safety officer functionality
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -187,7 +196,7 @@ export default function AdminTimesheetPage() {
         const action = decisions[punch.id] ?? "approve";
         await dtrService.reviewPunch(punch.id, action, notes);
       }
-      await loadData();
+      await loadData(weekStart);
       closeStatusModal();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to update punches");
@@ -211,7 +220,7 @@ export default function AdminTimesheetPage() {
     setError(null);
     try {
       await dtrService.closeShift(overrideTarget.employeeId, timeOutIso, notes || undefined);
-      await loadData();
+      await loadData(weekStart);
       setOverrideTarget(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to close shift");
@@ -228,7 +237,7 @@ export default function AdminTimesheetPage() {
     setError(null);
     try {
       await dtrService.editPunch(punchId, { punched_at: punchedAtIso }, notes);
-      await loadData();
+      await loadData(weekStart);
       setEditTarget(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to edit punch");
@@ -256,17 +265,6 @@ export default function AdminTimesheetPage() {
     openStatusModal(punches);
   };
 
-  const weekOptions = [-7, 0, 7].map((offset) => {
-    const iso = addDays(weekStart, offset);
-    const label =
-      offset === 0 ? "This Week" : offset < 0 ? "Previous Week" : "Next Week";
-    return (
-      <option key={iso} value={iso}>
-        {label} ({fmtShort(iso)} – {fmtShort(addDays(iso, 6))})
-      </option>
-    );
-  });
-
   if (loading && rows.length === 0) {
     return (
       <PageShell>
@@ -289,9 +287,40 @@ export default function AdminTimesheetPage() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search employee..."
         />
-        <Select value={weekStart} onChange={(e) => setWeekStart(e.target.value)}>
-          {weekOptions}
-        </Select>
+        <DatePicker
+          mode="week"
+          value={weekStart}
+          onChange={() => {}}
+          onWeekChange={async (start) => {
+            setWeekStart(start);
+            await loadData(start);
+          }}
+          placeholder="Select week"
+          min="2024-01-01"
+          className="w-56"
+        />
+        <Button
+          onClick={() => {
+            const prev = addDays(weekStart, -7);
+            setWeekStart(prev);
+            loadData(prev);
+          }}
+          className="border border-zinc-200 bg-white text-zinc-700"
+        >
+          <Icon name="fa-chevron-left" className="mr-1" />
+          Prev
+        </Button>
+        <Button
+          onClick={() => {
+            const next = addDays(weekStart, 7);
+            setWeekStart(next);
+            loadData(next);
+          }}
+          className="border border-zinc-200 bg-white text-zinc-700"
+        >
+          Next
+          <Icon name="fa-chevron-right" className="ml-1" />
+        </Button>
         <Button
           className="border border-zinc-200 bg-white text-zinc-700"
           onClick={handleExport}
@@ -331,6 +360,11 @@ export default function AdminTimesheetPage() {
       </div>
 
       {/* Employee cards */}
+      {refreshing && rows.length > 0 && (
+        <Card className="mb-5 flex items-center justify-center p-4">
+          <LoadingSpinner message="Refreshing timesheets..." />
+        </Card>
+      )}
       <div className="space-y-4">
         {filtered.map((r) => (
           <EmployeeCard
